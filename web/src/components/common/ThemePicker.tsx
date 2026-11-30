@@ -1,5 +1,5 @@
-import { themes } from './themes'
-import type { Theme } from './themes'
+import { themes } from '../../config/themes'
+import type { Theme } from '../../config/themes'
 
 export default function ThemePicker({ theme, onChange, showLabels = false }: {
   theme: Theme

@@ -1,5 +1,5 @@
 import { ArrowUpCircle, Check, CircleAlert, CircleCheck, CircleHelp, LoaderCircle } from 'lucide-react'
-import type { Status } from './demo-data'
+import type { Status } from '../../types/app.types'
 
 const statuses = {
   healthy: { label: 'Healthy', icon: CircleCheck },

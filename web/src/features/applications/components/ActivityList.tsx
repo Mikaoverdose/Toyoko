@@ -1,6 +1,6 @@
 import { Check, LoaderCircle } from 'lucide-react'
-import { appLink } from './demo-data'
-import type { SyncEntry } from './demo-data'
+import { appLink } from '../../../routes/paths'
+import type { SyncEntry } from '../../../types/app.types'
 
 export default function ActivityList({ entries, showRevision = false }: {
   entries: SyncEntry[]

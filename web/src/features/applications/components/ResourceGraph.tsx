@@ -2,9 +2,9 @@ import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react
 import type { Edge, FitViewOptions, Node, NodeProps, NodeTypes } from '@xyflow/react'
 import { Box, CircleAlert, CircleCheck, LayoutGrid, LoaderCircle, Network, Package } from 'lucide-react'
 import { memo, useMemo } from 'react'
-import Doodle from './Doodle'
-import { plural } from './demo-data'
-import type { Container, DemoApp } from './demo-data'
+import Doodle from '../../../components/common/Doodle'
+import { plural } from '../../../utils/format'
+import type { Application, Container } from '../../../types/app.types'
 
 type GraphNode = Node<{
   kind: 'application' | 'network' | 'service' | 'container'
@@ -57,7 +57,7 @@ const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
 
 const nodeTypes = { sticker: StickerNode } satisfies NodeTypes
 
-function buildGraph(app: DemoApp, network: boolean, selected: string | null, onSelect: (name: string) => void) {
+function buildGraph(app: Application, network: boolean, selected: string | null, onSelect: (name: string) => void) {
   const nodes: GraphNode[] = []
   const edges: Edge[] = []
   let row = 0
@@ -104,7 +104,7 @@ function buildGraph(app: DemoApp, network: boolean, selected: string | null, onS
 }
 
 export default function ResourceGraph({ app, network, selected, onSelect }: {
-  app: DemoApp
+  app: Application
   network: boolean
   selected: string | null
   onSelect: (name: string) => void

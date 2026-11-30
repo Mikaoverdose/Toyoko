@@ -1,52 +1,6 @@
-export type Health = 'healthy' | 'progressing' | 'degraded' | 'unknown'
-export type Status = Health | 'synced' | 'outofsync'
+import type { Application, Health, Service, SyncEntry } from '../types/app.types'
 
-export type Container = {
-  name: string
-  health: Health
-}
-
-type Service = {
-  name: string
-  image: string
-  containers: Container[]
-}
-
-type Change = {
-  service: string
-  detail: string
-  kind: 'changed' | 'new'
-}
-
-type SyncPlan = {
-  message: string
-  changes: Change[]
-  file: string
-  diff: string[]
-  order: string[]
-}
-
-export type DemoApp = {
-  id: string
-  name: string
-  path: string
-  branch: string
-  health: Health
-  revision: string
-  target: string
-  lastSync: string
-  method: 'auto' | 'manual'
-  services: Service[]
-  plan?: SyncPlan
-}
-
-export type SyncEntry = Pick<DemoApp, 'id' | 'name' | 'revision' | 'method'> & {
-  when: string
-  status: 'progressing' | 'healthy'
-}
-
-export type NewAppInput = Pick<DemoApp, 'name' | 'path' | 'branch'>
-
+// Placeholder data shown until the UI is wired to the Go API.
 const target = 'e12d9b7'
 
 function service(app: string, name: string, image: string, ...health: Health[]): Service {
@@ -60,7 +14,7 @@ function service(app: string, name: string, image: string, ...health: Health[]):
   }
 }
 
-export const demoApps: DemoApp[] = [
+export const applications: Application[] = [
   {
     id: 'shop', name: 'shop', path: 'apps/shop', branch: 'main', health: 'degraded',
     revision: 'a1c9e2f', target, lastSync: '2 h ago', method: 'manual',
@@ -126,44 +80,23 @@ export const demoApps: DemoApp[] = [
   },
 ]
 
-export const demoSyncs: SyncEntry[] = [
+export const recentSyncs: SyncEntry[] = [
   { id: 'metrics', name: 'metrics', revision: target, method: 'auto', when: '40 s ago', status: 'progressing' },
   { id: 'shop', name: 'shop', revision: 'a1c9e2f', method: 'manual', when: '2 h ago', status: 'healthy' },
   { id: 'blog', name: 'blog', revision: target, method: 'auto', when: '1 d ago', status: 'healthy' },
 ]
 
-export function appLink(id: string) {
-  return `#/apps/${encodeURIComponent(id)}`
-}
-
-export function containerCounts(app: DemoApp) {
-  const containers = app.services.flatMap((item) => item.containers)
-  return { up: containers.filter((item) => item.health === 'healthy').length, total: containers.length }
-}
-
-export function plural(count: number, name: string) {
-  return `${count} ${name}${count === 1 ? '' : 's'}`
-}
-
-export function applyDemoSync(app: DemoApp): DemoApp {
-  const images: Record<string, string> = app.id === 'shop'
-    ? { api: 'shop/api:1.9.0', worker: 'shop/worker:1.9.0' }
-    : { gateway: 'traefik:v3.5' }
-
-  return {
-    ...app,
-    revision: app.target,
-    health: 'healthy',
-    lastSync: 'Just now',
-    method: 'manual',
-    plan: undefined,
-    services: [
-      ...app.services.map((item) => ({
-        ...item,
-        image: images[item.name] ?? item.image,
-        containers: item.containers.map((container) => ({ ...container, health: 'healthy' as const })),
-      })),
-      ...(app.id === 'shop' ? [{ name: 'migrate', image: 'shop/api:1.9.0', containers: [] }] : []),
-    ],
-  }
-}
+export const workerLogs = [
+  '10:40:41 INFO  worker starting · queue=orders',
+  '10:40:42 INFO  connected postgres:5432/shop',
+  '10:40:42 ERROR migration 0042_add_refunds not applied',
+  '10:40:42 FATAL schema is 1 migration behind, exiting',
+  '── exited with code 1 · restart 2 in 10 s',
+  '10:40:52 INFO  worker starting · queue=orders',
+  '10:40:53 ERROR migration 0042_add_refunds not applied',
+  '10:40:53 FATAL schema is 1 migration behind, exiting',
+  '── exited with code 1 · restart 3 in 10 s',
+  '10:41:03 INFO  worker starting · queue=orders',
+  '10:41:03 FATAL schema is 1 migration behind, exiting',
+  '── exited with code 1 · waiting 20 s',
+]

@@ -6,8 +6,8 @@
 @import '@fontsource/dotgothic16/latin-400.css';
 @import '@fontsource-variable/geist-mono';
 @import '@xyflow/react/dist/style.css';
-@import './features/demo/palettes.css';
-@import './features/demo/demo.css';
+@import './styles/palettes.css';
+@import './styles/desk.css';
 
 @theme {
   --font-sans: 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;

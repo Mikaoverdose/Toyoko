@@ -1,20 +1,21 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { LayoutGrid, SearchX } from 'lucide-react'
 import { useState } from 'react'
-import Doodle from './Doodle'
-import ActivityList from './ActivityList'
-import StatusChip from './StatusChip'
-import { appLink, containerCounts, plural } from './demo-data'
-import type { DemoApp, SyncEntry } from './demo-data'
+import Doodle from '../components/common/Doodle'
+import StatusChip from '../components/common/StatusChip'
+import ActivityList from '../features/applications/components/ActivityList'
+import { appLink } from '../routes/paths'
+import { containerCounts, plural } from '../utils/format'
+import type { Application, SyncEntry } from '../types/app.types'
 
 const filters = [
   { key: 'all', label: 'All', match: () => true },
-  { key: 'healthy', label: 'Healthy', match: (app: DemoApp) => app.health === 'healthy' },
-  { key: 'degraded', label: 'Needs love', match: (app: DemoApp) => app.health === 'degraded' },
-  { key: 'outofsync', label: 'Out of sync', match: (app: DemoApp) => app.revision !== app.target },
+  { key: 'healthy', label: 'Healthy', match: (app: Application) => app.health === 'healthy' },
+  { key: 'degraded', label: 'Needs love', match: (app: Application) => app.health === 'degraded' },
+  { key: 'outofsync', label: 'Out of sync', match: (app: Application) => app.revision !== app.target },
 ]
 
-function AppCards({ apps, clearSearch }: { apps: DemoApp[]; clearSearch?: () => void }) {
+function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: () => void }) {
   if (!apps.length) {
     return (
       <div className="sticker empty-state">
@@ -53,8 +54,8 @@ function AppCards({ apps, clearSearch }: { apps: DemoApp[]; clearSearch?: () => 
   )
 }
 
-export default function Applications({ apps, activity, query, onClearSearch }: {
-  apps: DemoApp[]
+export default function ApplicationsPage({ apps, activity, query, onClearSearch }: {
+  apps: Application[]
   activity: SyncEntry[]
   query: string
   onClearSearch: () => void
@@ -96,7 +97,7 @@ export default function Applications({ apps, activity, query, onClearSearch }: {
           <h2 id="host-heading"><span className="highlight">Docker host</span></h2>
           <div className="chips">
             <span className="connection"><span aria-hidden="true" />Connected</span>
-            <span className="chip">local · demo</span>
+            <span className="chip">local</span>
           </div>
           <dl className="facts">
             <div><dt>Docker API</dt><dd><code>1.51</code></dd></div>

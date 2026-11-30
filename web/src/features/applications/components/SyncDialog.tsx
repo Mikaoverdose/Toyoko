@@ -2,34 +2,30 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUpCircle, CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import DemoDialog from './DemoDialog'
-import Doodle from './Doodle'
-import { plural } from './demo-data'
-import type { DemoApp } from './demo-data'
+import StickerDialog from '../../../components/common/StickerDialog'
+import Doodle from '../../../components/common/Doodle'
+import { plural } from '../../../utils/format'
+import type { Application } from '../../../types/app.types'
 
-export default function SyncDialog({ app, onSync }: {
-  app: DemoApp
-  onSync: (options: { dryRun: boolean; pull: boolean; prune: boolean }) => void
-}) {
+export default function SyncDialog({ app }: { app: Application }) {
   const [open, setOpen] = useState(false)
   const [dryRun, setDryRun] = useState(false)
   const plan = app.plan
 
   if (!plan) return <button className="button" type="button" disabled><CircleCheck size={17} aria-hidden="true" />Sync</button>
 
+  // TODO: send the sync request to the API.
   function submitSync(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const options = new FormData(event.currentTarget)
     setOpen(false)
-    onSync({ dryRun: options.has('dry-run'), pull: options.has('pull'), prune: options.has('prune') })
   }
 
   return (
-    <DemoDialog
+    <StickerDialog
       trigger={<button className="button" type="button" onClick={() => setDryRun(false)}><ArrowUpCircle size={17} aria-hidden="true" />Sync</button>}
       icon={ArrowUpCircle}
       title={<>Sync <span className="highlight">{app.name}</span></>}
-      description="Review changes and select options for a simulated deployment."
+      description="Review changes and select sync options."
       open={open}
       onOpenChange={setOpen}
     >
@@ -73,6 +69,6 @@ export default function SyncDialog({ app, onSync }: {
           <button className="button" type="submit"><ArrowUpCircle size={17} aria-hidden="true" />{dryRun ? 'Run preview' : `Sync ${plural(plan.changes.length, 'resource')}`}</button>
         </footer>
       </form>
-    </DemoDialog>
+    </StickerDialog>
   )
 }

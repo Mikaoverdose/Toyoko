@@ -441,7 +441,6 @@ h2 { font-size: 1.05rem; }
 
 .detail-title, .map-toolbar { justify-content: space-between; gap: 12px; }
 .detail-title .section-heading { gap: 10px; }
-.detail-notice { padding: 10px 14px; border-radius: var(--radius-control); background: var(--color-tint-1); color: var(--color-ink); }
 
 .graph-frame { padding: 10px; }
 

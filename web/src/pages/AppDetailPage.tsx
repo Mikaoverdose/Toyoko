@@ -2,15 +2,15 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
-import ActivityList from './ActivityList'
-import ContainerDetails from './ContainerDetails'
-import DemoDialog from './DemoDialog'
-import StatusChip from './StatusChip'
-import SyncDialog from './SyncDialog'
-import { containerCounts, plural } from './demo-data'
-import type { DemoApp, SyncEntry } from './demo-data'
+import StatusChip from '../components/common/StatusChip'
+import StickerDialog from '../components/common/StickerDialog'
+import ActivityList from '../features/applications/components/ActivityList'
+import ContainerDetails from '../features/applications/components/ContainerDetails'
+import SyncDialog from '../features/applications/components/SyncDialog'
+import { containerCounts, plural } from '../utils/format'
+import type { Application, SyncEntry } from '../types/app.types'
 
-const ResourceGraph = lazy(() => import('./ResourceGraph'))
+const ResourceGraph = lazy(() => import('../features/applications/components/ResourceGraph'))
 const views = ['Tree', 'Network', 'List'] as const
 
 class GraphBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -27,16 +27,14 @@ class GraphBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-export default function AppDetail({ app, activity, onSync }: {
-  app: DemoApp
+export default function AppDetailPage({ app, activity }: {
+  app: Application
   activity: SyncEntry[]
-  onSync: (app: DemoApp) => void
 }) {
   const [view, setView] = useState<string>('Tree')
   const [selected, setSelected] = useState<string | null>(() =>
     app.services.flatMap(({ containers }) => containers).find(({ health }) => health === 'degraded')?.name ?? null,
   )
-  const [notice, setNotice] = useState('')
   const service = app.services.find(({ containers }) => containers.some(({ name }) => name === selected))
   const container = service?.containers.find(({ name }) => name === selected)
   const { total } = containerCounts(app)
@@ -51,15 +49,6 @@ export default function AppDetail({ app, activity, onSync }: {
       document.getElementById('container-details')?.focus()
     })
   }, [])
-
-  function sync(options: { dryRun: boolean; pull: boolean; prune: boolean }) {
-    const request = [
-      options.pull && 'pull images first',
-      options.prune && 'remove obsolete containers',
-    ].filter(Boolean).join(', ')
-    setNotice(`${options.dryRun ? 'Dry run complete. No resources changed.' : 'Demo sync complete.'}${request ? ` Options: ${request}.` : ''}`)
-    if (!options.dryRun) onSync(app)
-  }
 
   function closeDetails() {
     setSelected(null)
@@ -81,17 +70,17 @@ export default function AppDetail({ app, activity, onSync }: {
             {changed > 0 && <span className="note">{plural(changed, 'service')} changed!</span>}
           </div>
           <div className="detail-actions">
-            <button className="button button-white" type="button" onClick={() => setNotice('Demo status refreshed.')}>
+            <button className="button button-white" type="button">
               <RefreshCw size={16} aria-hidden="true" />Refresh
             </button>
-            <DemoDialog
+            <StickerDialog
               trigger={<button className="button button-white" type="button">History</button>}
               icon={History} title={<span className="highlight">Sync history</span>}
               description={`Recorded syncs for ${app.name}.`} compact
             >
               <ActivityList entries={activity.filter(({ id }) => id === app.id)} showRevision />
-            </DemoDialog>
-            <SyncDialog app={app} onSync={sync} />
+            </StickerDialog>
+            <SyncDialog app={app} />
           </div>
         </div>
         <div className="chips">
@@ -100,11 +89,10 @@ export default function AppDetail({ app, activity, onSync }: {
           {drifted && <span className="chip status-outofsync">target <code>{app.target}</code>{app.plan && <> · {app.plan.message}</>}</span>}
           {app.revision && <span className="chip">synced {app.lastSync.toLowerCase()} · {app.method}</span>}
         </div>
-        <div className={notice ? 'detail-notice' : 'sr-only'} role="status">{notice}</div>
         {app.services.length === 0 ? (
           <div className="sticker empty-state">
             <Package size={24} aria-hidden="true" />
-            <p>This demo app has no sample resources yet.</p>
+            <p>No resources deployed yet.</p>
           </div>
         ) : (
           <Tabs.Root className="tab-stack" value={view} onValueChange={setView}>

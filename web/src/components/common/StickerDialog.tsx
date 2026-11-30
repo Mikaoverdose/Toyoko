@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 
-export default function DemoDialog({ trigger, icon: Icon, title, description, children, compact = false, open, onOpenChange }: {
+export default function StickerDialog({ trigger, icon: Icon, title, description, children, compact = false, open, onOpenChange }: {
   trigger: ReactElement
   icon: LucideIcon
   title: ReactNode

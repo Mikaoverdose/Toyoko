@@ -2,13 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import DemoDialog from './DemoDialog'
-import type { NewAppInput } from './demo-data'
+import StickerDialog from '../../../components/common/StickerDialog'
 
-export default function NewAppDialog({ names, onCreate }: {
-  names: string[]
-  onCreate: (input: NewAppInput) => void
-}) {
+export default function NewAppDialog() {
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
 
@@ -23,27 +19,22 @@ export default function NewAppDialog({ names, onCreate }: {
       setError('Use letters, numbers, or hyphens for the name and fill in the path and branch.')
       return
     }
-    if (names.includes(name)) {
-      setError('An application with that name already exists.')
-      return
-    }
-
+    // TODO: send the new application to the API.
     setOpen(false)
-    onCreate({ name, path, branch })
   }
 
   return (
-    <DemoDialog
+    <StickerDialog
       trigger={<button className="button" type="button" onClick={() => setError('')}><Plus size={17} aria-hidden="true" />New app</button>}
       icon={Plus}
       title={<span className="highlight">New app</span>}
-      description="Add an application to this demo workspace."
+      description="Add an application from a Git repository."
       open={open}
       onOpenChange={setOpen}
       compact
     >
       <form className="dialog-form" onSubmit={createApp}>
-        <p className="muted">Add an application to this demo workspace.</p>
+        <p className="muted">Add an application from a Git repository.</p>
         <label>App name<input name="name" placeholder="my-app" required maxLength={48} /></label>
         <label>Compose path<input name="path" placeholder="apps/my-app" required maxLength={140} /></label>
         <label>Branch<input name="branch" defaultValue="main" required maxLength={80} /></label>
@@ -53,6 +44,6 @@ export default function NewAppDialog({ names, onCreate }: {
           <button type="submit" className="button">Create app</button>
         </footer>
       </form>
-    </DemoDialog>
+    </StickerDialog>
   )
 }
