@@ -6,6 +6,21 @@ export type Container = {
   health: Health
 }
 
+export type ContainerDetail = {
+  id: string
+  name: string
+  app: string
+  service: string
+  image: string
+  health: Health
+  state: string
+  exitCode: number
+  restartCount: number
+  startedAt: string
+  finishedAt: string
+  networks: string[]
+}
+
 export type Service = {
   name: string
   image: string
