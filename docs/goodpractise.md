@@ -19,7 +19,7 @@ Dev setup: Vite proxies `/api` (including WebSockets) to the Go server on `:8080
 
 ## 1. Go: Toyoko server and agent (`toyoko/`)
 
-One Go module with two binaries: `cmd/toyoko-server` (web API, storage, Git) and `cmd/toyoko-agent` (runs on each VPS and is the only part that talks to Docker). Shared code lives in `internal/`.
+One Go module with two binaries: `toyoko/toyoko-server` (web API, storage, Git) and `toyoko/toyoko-agent` (runs on each VPS and is the only part that talks to Docker). Shared code lives in `internal/`.
 
 ### HTTP server
 - **Use an explicit `http.Server` with timeouts**, not bare `http.ListenAndServe`. At minimum set `ReadHeaderTimeout` (protects against slowloris), plus `ReadTimeout` and `IdleTimeout`. Leave `WriteTimeout` at 0 (or handle per-route) for long-lived routes such as log streaming, exec/terminal WebSockets and event streams, because a global write timeout will cut them off.

@@ -5,8 +5,8 @@ Goal: Toyoko is a GitOps CD tool for Docker Compose ("Argo CD for Docker"). It w
 ## Where we are (2026-12-03)
 
 - **Web:** the full "sticker desk" UI exists (Applications, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Everything reads from `web/src/services/mockData.ts`. TanStack Query, Zustand, xterm and uPlot are installed but not used yet.
-- **Toyoko server:** `toyoko/cmd/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}` and `/api/containers/{id}` from the local Docker (Phases 0–1 done).
-- **Toyoko agent:** `toyoko/cmd/toyoko-agent` is a stub until Phase 6.
+- **Toyoko server:** `toyoko/toyoko/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}` and `/api/containers/{id}` from the local Docker (Phases 0–1 done).
+- **Toyoko agent:** `toyoko/toyoko/toyoko-agent` is a stub until Phase 6.
 - **Data model to match:** `web/src/types/app.types.ts` (`Application`, `Service`, `Container`, `SyncPlan`, `SyncEntry`).
 
 ---
@@ -113,7 +113,7 @@ Containers belong to an app through the standard `com.docker.compose.project=<ap
 
 ### Phase 6 — Multiple servers (agents)
 
-- Move `internal/node` into a separate `toyoko-agent` binary (same module, `toyoko/cmd/toyoko-agent`).
+- Move `internal/node` into a separate `toyoko-agent` binary (same module, `toyoko/toyoko/toyoko-agent`).
 - Agent connects out to the server over WebSocket with a per-node join token; reconnects with backoff; server tracks nodes as online/offline.
 - Nodes page in the UI (new design needed): list, status, Docker version, CPU/memory, "add node" showing the install command with its token.
 - Each app is assigned to a node; sync, status, logs and events are routed through that node's connection. The agent does its own `git pull`.
