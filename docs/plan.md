@@ -1,110 +1,159 @@
 # Implementation plan
 
-Goal: turn Toyoko from a mock-data UI into a working "Argo CD for Docker": it watches a Git repo, compares each app's `compose.yaml` with what is running in Docker, shows the diff, and syncs on request (or automatically).
+Goal: Toyoko is a GitOps CD tool for Docker Compose ("Argo CD for Docker"). It watches a Git repo, compares each app's `compose.yaml` with what is running on your servers, shows what is out of sync, and deploys on request or automatically. It is **not** a CI tool: tests and image builds belong in GitHub Actions (or similar).
 
-## Where we are (2026-11-30)
+## Where we are (2026-12-03)
 
 - **Web:** the full "sticker desk" UI exists (Applications, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Everything reads from `web/src/services/mockData.ts`. TanStack Query, Zustand, xterm and uPlot are installed but not used yet.
-- **Server:** `server/main.go` only has `GET /api/health` (Docker ping). No packages, no config, no tests.
+- **Server:** `server/main.go` only has `GET /api/health` (Docker ping). No packages, config or tests.
 - **Data model to match:** `web/src/types/app.types.ts` (`Application`, `Service`, `Container`, `SyncPlan`, `SyncEntry`).
-
-## Assumptions (confirm before Phase 2)
-
-1. **One Git repo, many apps.** Each app is a folder in that repo with a `compose.yaml` (the mock uses `apps/shop`, `apps/metrics`, …). Multiple repos can come later.
-2. **Docker Compose semantics.** "Sync" means: run what `docker compose up` would do for that folder. Two options:
-   - **A. Shell out to `docker compose`** (`-p <app> -f <path>/compose.yaml up -d`). Least code, exact Compose behaviour, needs the Compose plugin on the host.
-   - **B. Parse compose with `compose-go` and drive the Docker SDK ourselves.** Full control and better progress events, but we re-implement Compose ordering, networks and volumes.
-   - Recommendation: **A for syncing, compose-go only for reading/diffing** (Phase 3). Revisit B only if A blocks a feature.
-3. **Ownership via labels.** Containers belong to an app through the standard `com.docker.compose.project=<app>` label, so status works even for containers Toyoko didn't start.
-4. **Storage:** a small SQLite file (or a JSON file) for apps, settings and sync history. No external DB.
-5. **Single user, localhost** until Phase 7 adds auth. Server binds to `127.0.0.1`.
 
 ---
 
-## Phase 0 — Backend skeleton
+## How it works
 
-Make the server match `docs/goodpractise.md` before adding features.
+### Architecture: one server, one agent per VPS
 
-- Split `main.go`: `internal/api` (handlers, JSON helper, error shape `{"error": "..."}`), `internal/docker` (small interface over the moby client), `internal/config`.
-- `http.Server` with `ReadHeaderTimeout`/`ReadTimeout`/`IdleTimeout`, graceful shutdown via `signal.NotifyContext`, bind `127.0.0.1:8080`.
-- `log/slog` instead of `log`.
-- Fake Docker interface + `httptest` test for `/api/health`.
-- Add a `server` entry to `.claude/launch.json`.
+```
+                 [ Toyoko server ]   ← web UI + API + database + Git webhook
+                  ▲      ▲      ▲
+       WebSocket  │      │      │   (agents connect OUT to the server)
+                  │      │      │
+           [agent]    [agent]    [agent]     one small Go binary per VPS
+              │          │          │
+        docker.sock docker.sock docker.sock
+```
+
+- **Toyoko server** (central): serves the UI, stores apps / nodes / sync history, receives Git webhooks, decides what is out of sync, and tells agents what to do.
+- **Toyoko agent** (one per VPS): the only part that touches Docker. It pulls the Git repo on its own machine, runs `docker compose`, streams container status, events, logs and stats back to the server.
+- Agents connect **outbound** to the server over a WebSocket, so a VPS needs no open inbound ports. If the server goes down, apps keep running.
+- **Single-machine mode:** the server has a built-in "local" agent. Phases 0–5 are built and tested on one machine this way; Phase 6 splits the agent into its own binary. The Docker and Git code lives behind a `node` interface from day one so the split is a move, not a rewrite.
+
+### What a deployable app looks like
+
+- **A compose file is required.** Each app is a folder in the Git repo with a `compose.yaml`.
+- Supported:
+  1. **Prebuilt images** (`image: myorg/api:1.9.0`). Deploy = `docker compose pull` + `up -d`. A new version is a commit that changes the tag (usually made by CI after it builds and pushes the image).
+  2. **Build on the server** (`build: .` + Dockerfile in the repo). Deploy = `docker compose up -d --build`. Any commit touching the folder can redeploy.
+- Not supported: Dockerfile-only repos, auto-detected source builds (buildpacks / Nixpacks), building images centrally.
+
+### From git push to running containers
+
+```
+git push
+  → GitHub webhook to the server (instant)  — or a slow poll as backup
+  → server fetches the repo, reads the new commit
+  → for each app: desired (compose.yaml at target commit) vs actual (agent reports)
+  → different? → "out of sync" in the UI
+  → sync (button, or automatic for auto apps):
+       server tells the app's agent: "deploy apps/shop at commit e12d9b7"
+       agent: git checkout e12d9b7 → docker compose -p shop pull / build → up -d
+       agent streams output back → server records the sync in history
+```
+
+Containers belong to an app through the standard `com.docker.compose.project=<app>` label, so status works even for containers Toyoko didn't start.
+
+---
+
+## Phases
+
+### Phase 0 — Backend skeleton
+
+- Split `main.go`: `internal/api` (handlers, JSON helper, `{"error": "..."}` shape), `internal/node` (Docker + Git behind an interface), `internal/config`.
+- `http.Server` with timeouts, graceful shutdown (`signal.NotifyContext`), bind `127.0.0.1:8080`, `log/slog`.
+- Fake node for tests; `httptest` test for `/api/health`.
+- `server` entry in `.claude/launch.json`.
 
 **Done when:** `gofmt -l . && go vet ./... && go test ./...` pass; Ctrl-C shuts down cleanly; health test covers "Docker down → 503".
 
-## Phase 1 — Read-only live status (no Git yet)
+### Phase 1 — Live status on the local machine (read-only)
 
-Show real containers in the existing UI.
+- `GET /api/apps`, `GET /api/apps/{id}`: group containers by compose project label into `Application → Service → Container`; map Docker state / healthcheck to `Health`.
+- `GET /api/containers/{id}` for the details drawer.
+- Web: `src/api/` with typed `fetchJson` (throws on non-2xx, passes `signal`) and `queryOptions()` factories; replace `mockData` in pages with queries; loading and error states.
+- Git fields (`revision`, `target`, `plan`, `branch`) are empty and shown as "unknown".
 
-- `GET /api/apps` and `GET /api/apps/{id}`: group running containers by the compose project label into `Application → Service → Container`, map Docker state/healthcheck to `Health`.
-- `GET /api/containers/{id}` for the details drawer (image, ports, restart count, started at).
-- Web: `src/api/` with a typed `fetchJson` (throws on non-2xx, passes `signal`) and `queryOptions()` factories; replace `mockData` imports in `AppRoutes`, `ApplicationsPage`, `AppDetailPage` with queries. Loading and error states for each.
-- Fields Git owns (`revision`, `target`, `plan`, `branch`) come back empty and the UI shows "unknown" for them.
+**Done when:** a compose project started by hand appears in the UI with correct health; stopping a container flips it to degraded after refetch.
 
-**Done when:** starting a compose project on the host makes it appear in the UI with correct health; stopping a container flips its chip to degraded after refetch. Mock data is only used by nothing (delete or keep for tests — decide then).
+### Phase 2 — Git source + app registry
 
-## Phase 2 — Git source + app registry
+- Settings: repo URL, branch, credentials (deploy key or token, server-side only, never sent to the browser).
+- Fetch the repo on webhook (`POST /api/webhooks/git`, signature checked) and on a slow poll (default 5 min).
+- App registry in storage: `POST /api/apps` (name, path, branch) wired to `NewAppDialog`, validated that `<path>/compose.yaml` exists. `DELETE /api/apps/{id}` (doesn't touch containers).
+- `GET /api/repositories` wired to `RepositoriesPage` (url, branch, head commit, last fetch, last error).
+- `revision` = commit last synced, `target` = repo HEAD.
 
-- Config/settings for the repo URL, branch, and auth (deploy key / token, stored server-side only, never sent to the browser).
-- Clone/fetch into a local work dir (`go-git` or `git` CLI — pick in this phase, flag trade-off) on a poll interval (default 3 min) plus a manual "refresh" endpoint.
-- App registry in storage: `POST /api/apps` (name, path, branch) wired to `NewAppDialog`, validate that `<path>/compose.yaml` exists at the target commit. `DELETE /api/apps/{id}` (doesn't touch containers).
-- `GET /api/repositories` wired to `RepositoriesPage` (url, branch, head commit, last fetch, error).
-- `revision` = commit last synced (from storage), `target` = repo HEAD.
+**Done when:** an app added from the dialog survives a restart; a push shows up as the new `target` within seconds (webhook) or one poll.
 
-**Done when:** adding an app from the dialog persists across restarts; a new commit on the branch shows up as a new `target` within one poll.
+### Phase 3 — Diff (out-of-sync detection)
 
-## Phase 3 — Diff (out-of-sync detection)
+- Parse the target `compose.yaml` (compose-go) and compare with running containers per service: image/tag, env keys, ports, command, missing/extra services, and "build context changed" for `build:` services.
+- Produce `SyncPlan`: `changes`, `diff` (git diff of the app folder between `revision` and `target`), `order` (from `depends_on`).
+- `outofsync` status in the Applications list, filters and counts.
 
-- Parse the target `compose.yaml` (compose-go), compare to running containers per service: image/tag, env (keys only in UI), ports, command, missing/extra services.
-- Produce `SyncPlan` (`changes`, `diff` lines from the git diff of the compose file between `revision` and `target`, `order` from `depends_on`).
-- `Status` gains `outofsync`; Applications page filters and counts use it.
+**Done when:** table-driven tests cover image change, new service, removed service, env change, build change, no change; editing a tag in the repo shows "out of sync" with the right plan in `SyncDialog`.
 
-**Done when:** table-driven tests cover image change, new service, removed service, env change, no change. Changing an image tag in the repo makes the app show "out of sync" with the right plan in `SyncDialog`.
+### Phase 4 — Manual sync
 
-## Phase 4 — Manual sync
-
-- `POST /api/apps/{id}/sync` with `{pull, prune, dryRun}` (matches the dialog checkboxes). Runs `docker compose pull`/`up -d [--remove-orphans]` at the target commit in a per-app lock (one sync at a time per app).
-- Sync history table → `SyncEntry` list; `GET /api/syncs?app=` wired to `ActivityList`.
-- Progress: stream sync output over SSE or WebSocket; UI shows `progressing` and the log, then invalidates app queries on finish.
+- `POST /api/apps/{id}/sync` with `{pull, prune, dryRun}` (the dialog's checkboxes). Runs `docker compose pull` / `up -d [--build] [--remove-orphans]` at the target commit, one sync at a time per app.
+- Sync history → `SyncEntry`; `GET /api/syncs?app=` wired to `ActivityList`.
+- Stream sync output to the UI (WebSocket or SSE); invalidate app queries when done.
 - Dry run returns the plan without touching Docker.
 
-**Done when:** syncing `shop` in a local test repo upgrades the image, writes a history entry with the new revision, and a failed `up` is recorded as failed with its output visible.
+**Done when:** syncing a test app upgrades its image and records the new revision; a failed `up` is recorded as failed with its output visible.
 
-## Phase 5 — Auto sync + live updates
+### Phase 5 — Auto sync + live updates
 
-- Per-app `method: auto|manual` toggle (stored). Auto apps sync when a new target commit is fetched and the plan is non-empty.
-- Backend subscribes to Docker events (`/events`, filtered by compose label), fans out over one WebSocket `GET /api/events`; web calls `setQueryData`/`invalidateQueries` instead of polling.
-- Backoff when auto-sync keeps failing (don't retry the same broken commit in a loop).
+- Per-app `auto | manual` toggle. Auto apps sync when a new target commit has a non-empty plan.
+- Backoff: don't retry the same failing commit in a loop.
+- Docker events (filtered by compose label) fanned out over one `GET /api/events` WebSocket; web updates queries from events instead of polling.
 
-**Done when:** pushing a commit to an auto app deploys it without clicks; killing a container updates the UI within ~2 s without a page refresh. Tests run with `-race`.
+**Done when:** a push to an auto app deploys with no clicks; killing a container updates the UI within ~2 s. Tests run with `-race`.
 
-## Phase 6 — Container tools: logs, stats, terminal
+### Phase 6 — Multiple servers (agents)
 
-- Logs: `GET /api/containers/{id}/logs?follow=` streamed (stdcopy demux for non-TTY), replaces `workerLogs` in `ContainerDetails` (the "follow" toggle already exists).
-- Stats: streaming stats → CPU %/memory in a uPlot sparkline (ring buffer outside React).
-- Terminal: exec WebSocket + xterm (fit addon, resize → `ContainerExecResize`), lazy-loaded. Origin check on upgrade.
-- Container actions: restart / stop.
+- Move `internal/node` into a separate `toyoko-agent` binary (same repo, `cmd/agent`).
+- Agent connects out to the server over WebSocket with a per-node join token; reconnects with backoff; server tracks nodes as online/offline.
+- Nodes page in the UI (new design needed): list, status, Docker version, CPU/memory, "add node" showing the install command with its token.
+- Each app is assigned to a node; sync, status, logs and events are routed through that node's connection. The agent does its own `git pull`.
 
-**Done when:** each stream closes on the server when the drawer closes (no leaked goroutines — check with a test); StrictMode doesn't open two sockets.
+**Done when:** two machines (or two VMs) each run an agent; apps on both show live status in one dashboard; unplugging one marks it offline without affecting the other.
 
-## Phase 7 — Security and packaging
+### Phase 7 — Container tools
 
-- Auth (single admin password or reverse-proxy header auth — decide here) required for sync, actions, exec and settings. CSRF/Origin checks.
-- Serve `web/dist` from the Go binary (`embed`), one Dockerfile, example `compose.yaml` for running Toyoko itself, README with the Docker-socket warning.
+- Logs: streamed, follow toggle (replaces `workerLogs` in `ContainerDetails`), stdcopy demux for non-TTY.
+- Stats: CPU % / memory sparkline with uPlot (ring buffer outside React).
+- Terminal: exec over WebSocket + xterm (fit addon, resize → `ContainerExecResize`), lazy-loaded.
+- Restart / stop buttons.
+
+**Done when:** every stream stops on the agent when the drawer closes (test for leaked goroutines); StrictMode doesn't open two sockets.
+
+### Phase 8 — Security and packaging
+
+- Login required for everything; destructive actions, exec and settings especially. Origin/CSRF checks on WebSockets.
+- Agent ↔ server traffic over TLS; tokens revocable per node.
+- Server embeds `web/dist` (`embed`); Dockerfiles for server and agent; example `compose.yaml` for running Toyoko; README with the Docker-socket warning.
 - CI: backend checks + `pnpm lint && pnpm build`.
 
-**Done when:** `docker compose up` of Toyoko gives a working dashboard behind a login; CI is green.
+**Done when:** a fresh VPS can run the server with one compose file and join an agent with one command; CI is green.
 
 ---
 
-## Out of scope for now
+## Later (not planned yet)
 
-Multiple hosts, multiple repos per instance, Helm/K8s, secrets management (SOPS etc.), rollback to arbitrary commits (could follow Phase 4 cheaply), notifications.
+- Watch the image registry for new digests on the same tag (Watchtower-style).
+- Paste a compose file in the UI instead of Git.
+- Rollback to an earlier commit.
+- Notifications (Discord / Slack / email) on sync failure or degraded health.
+- Multiple Git repos.
+
+## Out of scope
+
+CI (tests, image builds, registries), Dockerfile-only or source-only deploys, Kubernetes.
 
 ## Open questions
 
-1. Is the one-repo / folder-per-app layout right, or should each app have its own repo URL?
-2. OK to depend on the `docker compose` CLI on the host (option A)?
-3. `go-git` vs `git` CLI — any preference?
-4. SQLite or a plain JSON file for storage?
+1. One repo with a folder per app, or a repo per app?
+2. `go-git` or the `git` CLI on the agent?
+3. SQLite or a JSON file for the server's storage?
+4. Login: one admin password, or rely on a reverse proxy (e.g. Authelia / Cloudflare Access)?
