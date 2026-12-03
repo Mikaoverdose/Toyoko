@@ -1,32 +1,33 @@
-package apps
+package apps_test
 
 import (
 	"testing"
 
+	"toyoko/internal/apps"
 	"toyoko/internal/node"
 )
 
 func TestContainerHealth(t *testing.T) {
 	tests := []struct {
 		state, health string
-		want          Health
+		want          apps.Health
 		why           string
 	}{
-		{"running", "", Healthy, "no healthcheck: running is all we know"},
-		{"running", "none", Healthy, "explicitly no healthcheck"},
-		{"running", "healthy", Healthy, "passing healthcheck"},
-		{"running", "starting", Progressing, "healthcheck has not passed yet"},
-		{"running", "unhealthy", Degraded, "running but failing its healthcheck"},
-		{"created", "", Progressing, "about to start"},
-		{"restarting", "", Degraded, "crash loop"},
-		{"exited", "", Degraded, "a stopped service is down, even after exit 0"},
-		{"dead", "", Degraded, "daemon could not stop it cleanly"},
-		{"paused", "", Degraded, "not serving traffic"},
-		{"removing", "", Degraded, "going away"},
-		{"weird", "", Unknown, "states Docker may add later"},
+		{"running", "", apps.Healthy, "no healthcheck: running is all we know"},
+		{"running", "none", apps.Healthy, "explicitly no healthcheck"},
+		{"running", "healthy", apps.Healthy, "passing healthcheck"},
+		{"running", "starting", apps.Progressing, "healthcheck has not passed yet"},
+		{"running", "unhealthy", apps.Degraded, "running but failing its healthcheck"},
+		{"created", "", apps.Progressing, "about to start"},
+		{"restarting", "", apps.Degraded, "crash loop"},
+		{"exited", "", apps.Degraded, "a stopped service is down, even after exit 0"},
+		{"dead", "", apps.Degraded, "daemon could not stop it cleanly"},
+		{"paused", "", apps.Degraded, "not serving traffic"},
+		{"removing", "", apps.Degraded, "going away"},
+		{"weird", "", apps.Unknown, "states Docker may add later"},
 	}
 	for _, tt := range tests {
-		if got := ContainerHealth(tt.state, tt.health); got != tt.want {
+		if got := apps.ContainerHealth(tt.state, tt.health); got != tt.want {
 			t.Errorf("ContainerHealth(%q, %q) = %s, want %s (%s)", tt.state, tt.health, got, tt.want, tt.why)
 		}
 	}
@@ -41,17 +42,17 @@ func TestGroup(t *testing.T) {
 		{ID: "5", Name: "stray", State: "running"}, // no compose label: not an app
 	}
 
-	got := Group(containers)
+	got := apps.Group(containers)
 
 	if len(got) != 2 || got[0].ID != "blog" || got[1].ID != "shop" {
 		t.Fatalf("apps = %+v, want blog then shop", got)
 	}
 	blog, shop := got[0], got[1]
 
-	if blog.Health != Progressing {
+	if blog.Health != apps.Progressing {
 		t.Errorf("blog health = %s, want progressing (its only container is starting)", blog.Health)
 	}
-	if shop.Health != Degraded {
+	if shop.Health != apps.Degraded {
 		t.Errorf("shop health = %s, want degraded (one stopped worker must flag the app)", shop.Health)
 	}
 	if shop.Method != "manual" || shop.Revision != "" || shop.Target != "" {
@@ -65,9 +66,9 @@ func TestGroup(t *testing.T) {
 	if api.Image != "shop/api:1.8" {
 		t.Errorf("api image = %q", api.Image)
 	}
-	wantAPI := []Container{
-		{ID: "1", Name: "shop-api-1", Health: Healthy, Status: "Up 2 hours"},
-		{ID: "3", Name: "shop-api-2", Health: Healthy},
+	wantAPI := []apps.Container{
+		{ID: "1", Name: "shop-api-1", Health: apps.Healthy, Status: "Up 2 hours"},
+		{ID: "3", Name: "shop-api-2", Health: apps.Healthy},
 	}
 	if len(api.Containers) != len(wantAPI) {
 		t.Fatalf("api containers = %+v, want %+v", api.Containers, wantAPI)
@@ -81,13 +82,13 @@ func TestGroup(t *testing.T) {
 
 func TestGroupEmpty(t *testing.T) {
 	// The UI calls .map on the result, so it must encode as [] not null.
-	if got := Group(nil); got == nil || len(got) != 0 {
+	if got := apps.Group(nil); got == nil || len(got) != 0 {
 		t.Errorf("Group(nil) = %#v, want empty non-nil slice", got)
 	}
 }
 
 func TestDetailNetworksNeverNull(t *testing.T) {
-	if got := Detail(node.ContainerDetail{}); got.Networks == nil {
+	if got := apps.Detail(node.ContainerDetail{}); got.Networks == nil {
 		t.Error("Detail networks = nil, want [] so the UI can render it")
 	}
 }

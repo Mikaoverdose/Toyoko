@@ -1,4 +1,4 @@
-package api
+package api_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"toyoko/internal/api"
 	"toyoko/internal/node"
 )
 
@@ -48,7 +49,7 @@ func (f *fakeNode) Container(_ context.Context, id string) (node.ContainerDetail
 }
 
 func newTestServer(node *fakeNode) http.Handler {
-	return New(node, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	return api.New(node, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 }
 
 func get(t *testing.T, h http.Handler, path string) (int, map[string]any) {
