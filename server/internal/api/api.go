@@ -6,11 +6,15 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+
+	"toyoko/internal/node"
 )
 
 // Node is the part of a node the API needs.
 type Node interface {
 	Ping(ctx context.Context) (string, error)
+	Containers(ctx context.Context, project string) ([]node.Container, error)
+	Container(ctx context.Context, id string) (node.ContainerDetail, error)
 }
 
 // Server serves the HTTP API.
@@ -28,6 +32,9 @@ func New(node Node, log *slog.Logger) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.health)
+	mux.HandleFunc("GET /api/apps", s.listApps)
+	mux.HandleFunc("GET /api/apps/{id}", s.getApp)
+	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
 	return mux
 }
 

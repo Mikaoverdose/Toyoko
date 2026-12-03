@@ -9,15 +9,43 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"toyoko/internal/node"
 )
 
 // fakeNode stands in for Docker so handlers can be tested without a daemon.
 type fakeNode struct {
-	version string
-	err     error
+	version    string
+	err        error
+	containers []node.Container
+	details    map[string]node.ContainerDetail
 }
 
 func (f *fakeNode) Ping(context.Context) (string, error) { return f.version, f.err }
+
+func (f *fakeNode) Containers(_ context.Context, project string) ([]node.Container, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	var out []node.Container
+	for _, c := range f.containers {
+		if project == "" || c.Project == project {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeNode) Container(_ context.Context, id string) (node.ContainerDetail, error) {
+	if f.err != nil {
+		return node.ContainerDetail{}, f.err
+	}
+	d, ok := f.details[id]
+	if !ok {
+		return node.ContainerDetail{}, node.ErrNotFound
+	}
+	return d, nil
+}
 
 func newTestServer(node *fakeNode) http.Handler {
 	return New(node, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
