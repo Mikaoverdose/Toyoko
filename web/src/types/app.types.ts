@@ -2,8 +2,11 @@ export type Health = 'healthy' | 'progressing' | 'degraded' | 'unknown'
 export type Status = Health | 'synced' | 'outofsync'
 
 export type Container = {
+  id: string
   name: string
   health: Health
+  // Docker's human-readable status, e.g. "Up 2 hours".
+  status: string
 }
 
 export type ContainerDetail = {

@@ -5,6 +5,11 @@ export function containerCounts(app: Application) {
   return { up: containers.filter((item) => item.health === 'healthy').length, total: containers.length }
 }
 
+// Git source of an app, or "unknown" until a Git source is configured.
+export function source(app: Application) {
+  return app.path ? `${app.path} · ${app.branch}` : 'unknown'
+}
+
 export function plural(count: number, name: string) {
   return `${count} ${name}${count === 1 ? '' : 's'}`
 }

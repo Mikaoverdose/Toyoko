@@ -1,14 +1,19 @@
 import * as Tabs from '@radix-ui/react-tabs'
+import { useQuery } from '@tanstack/react-query'
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ApiError } from '../api/client'
+import { appQueries } from '../api/queries'
+import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import StickerDialog from '../components/common/StickerDialog'
 import ActivityList from '../features/applications/components/ActivityList'
 import ContainerDetails from '../features/applications/components/ContainerDetails'
 import SyncDialog from '../features/applications/components/SyncDialog'
-import { containerCounts, plural } from '../utils/format'
-import type { Application, SyncEntry } from '../types/app.types'
+import { containerCounts, plural, source } from '../utils/format'
+import type { Application } from '../types/app.types'
+import NotFoundPage from './NotFoundPage'
 
 const ResourceGraph = lazy(() => import('../features/applications/components/ResourceGraph'))
 const views = ['Tree', 'Network', 'List'] as const
@@ -27,9 +32,24 @@ class GraphBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-export default function AppDetailPage({ app, activity }: {
+export default function AppDetailPage({ id }: { id: string }) {
+  const { data: app, error, refetch, isFetching } = useQuery(appQueries.detail(id))
+
+  if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
+  if (!app) {
+    return (
+      <main className="main-panel" id="main">
+        <QueryState label="application" error={error} onRetry={() => void refetch()} />
+      </main>
+    )
+  }
+  return <AppDetail app={app} refreshing={isFetching} onRefresh={() => void refetch()} />
+}
+
+function AppDetail({ app, refreshing, onRefresh }: {
   app: Application
-  activity: SyncEntry[]
+  refreshing: boolean
+  onRefresh: () => void
 }) {
   const [view, setView] = useState<string>('Tree')
   const [selected, setSelected] = useState<string | null>(() =>
@@ -70,7 +90,7 @@ export default function AppDetailPage({ app, activity }: {
             {changed > 0 && <span className="note">{plural(changed, 'service')} changed!</span>}
           </div>
           <div className="detail-actions">
-            <button className="button button-white" type="button">
+            <button className="button button-white" type="button" onClick={onRefresh} disabled={refreshing}>
               <RefreshCw size={16} aria-hidden="true" />Refresh
             </button>
             <StickerDialog
@@ -78,13 +98,13 @@ export default function AppDetailPage({ app, activity }: {
               icon={History} title={<span className="highlight">Sync history</span>}
               description={`Recorded syncs for ${app.name}.`} compact
             >
-              <ActivityList entries={activity.filter(({ id }) => id === app.id)} showRevision />
+              <ActivityList entries={[]} showRevision />
             </StickerDialog>
             <SyncDialog app={app} />
           </div>
         </div>
         <div className="chips">
-          <span className="chip"><GitBranch size={14} aria-hidden="true" /><code>{app.path} · {app.branch}</code></span>
+          <span className="chip"><GitBranch size={14} aria-hidden="true" /><code>{source(app)}</code></span>
           {app.revision && <span className="chip">live <code>{app.revision}</code></span>}
           {drifted && <span className="chip status-outofsync">target <code>{app.target}</code>{app.plan && <> · {app.plan.message}</>}</span>}
           {app.revision && <span className="chip">synced {app.lastSync.toLowerCase()} · {app.method}</span>}

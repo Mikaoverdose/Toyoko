@@ -1,12 +1,15 @@
 import * as Tabs from '@radix-ui/react-tabs'
+import { useQuery } from '@tanstack/react-query'
 import { LayoutGrid, SearchX } from 'lucide-react'
 import { useState } from 'react'
+import { appQueries, healthQuery } from '../api/queries'
 import Doodle from '../components/common/Doodle'
+import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import ActivityList from '../features/applications/components/ActivityList'
 import { appLink } from '../routes/paths'
-import { containerCounts, plural } from '../utils/format'
-import type { Application, SyncEntry } from '../types/app.types'
+import { containerCounts, plural, source } from '../utils/format'
+import type { Application } from '../types/app.types'
 
 const filters = [
   { key: 'all', label: 'All', match: () => true },
@@ -42,10 +45,10 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
               {app.revision && <StatusChip status={drifted ? 'outofsync' : 'synced'} />}
             </div>
             <dl className="facts">
-              <div><dt>Source</dt><dd><code>{app.path} · {app.branch}</code></dd></div>
+              <div><dt>Source</dt><dd><code>{source(app)}</code></dd></div>
               <div><dt>Revision</dt><dd><code>{app.revision || '—'}{drifted && <> → <span className="text-outofsync">{app.target}</span></>}</code></dd></div>
               <div><dt>Containers</dt><dd><strong>{up} of {total} up</strong></dd></div>
-              <div><dt>Last sync</dt><dd>{app.lastSync}</dd></div>
+              <div><dt>Last sync</dt><dd>{app.lastSync || 'unknown'}</dd></div>
             </dl>
           </article>
         )
@@ -54,13 +57,13 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
   )
 }
 
-export default function ApplicationsPage({ apps, activity, query, onClearSearch }: {
-  apps: Application[]
-  activity: SyncEntry[]
+export default function ApplicationsPage({ query, onClearSearch }: {
   query: string
   onClearSearch: () => void
 }) {
   const [filter, setFilter] = useState('all')
+  const { data: apps = [], isPending, error, refetch } = useQuery(appQueries.list())
+  const health = useQuery(healthQuery())
   const matches = apps.filter((app) => [
     app.name, app.path, ...app.services.flatMap((service) => service.containers.map(({ name }) => name)),
   ].some((value) => value.toLowerCase().includes(query.toLowerCase())))
@@ -78,35 +81,38 @@ export default function ApplicationsPage({ apps, activity, query, onClearSearch 
           <h1><span className="highlight pop-word">Applications</span></h1>
           {attention > 0 && <span className="note">{attention} {attention === 1 ? 'needs' : 'need'} love ♡</span>}
         </div>
-        <Tabs.Root value={filter} onValueChange={setFilter} className="tab-stack">
-          <Tabs.List className="tab-list" aria-label="Filter apps">
-            {filters.map(({ key, label, match }) => (
-              <Tabs.Trigger className="tab-button" key={key} value={key}>{label} · {matches.filter(match).length}</Tabs.Trigger>
+        {isPending || error ? <QueryState label="applications" error={error} onRetry={() => void refetch()} /> : (
+          <Tabs.Root value={filter} onValueChange={setFilter} className="tab-stack">
+            <Tabs.List className="tab-list" aria-label="Filter apps">
+              {filters.map(({ key, label, match }) => (
+                <Tabs.Trigger className="tab-button" key={key} value={key}>{label} · {matches.filter(match).length}</Tabs.Trigger>
+              ))}
+            </Tabs.List>
+            {filters.map(({ key, match }) => (
+              <Tabs.Content key={key} value={key}>
+                <AppCards apps={matches.filter(match)} clearSearch={query ? onClearSearch : undefined} />
+              </Tabs.Content>
             ))}
-          </Tabs.List>
-          {filters.map(({ key, match }) => (
-            <Tabs.Content key={key} value={key}>
-              <AppCards apps={matches.filter(match)} clearSearch={query ? onClearSearch : undefined} />
-            </Tabs.Content>
-          ))}
-        </Tabs.Root>
+          </Tabs.Root>
+        )}
       </main>
       <aside className="widget-rail" aria-label="Dashboard widgets">
         <section className="sticker widget host-widget" aria-labelledby="host-heading">
           <Doodle motif="cat" className="host-cat" />
           <h2 id="host-heading"><span className="highlight">Docker host</span></h2>
           <div className="chips">
-            <span className="connection"><span aria-hidden="true" />Connected</span>
+            {health.data ? <span className="connection"><span aria-hidden="true" />Connected</span>
+              : health.error ? <StatusChip status="degraded" /> : <StatusChip status="unknown" />}
             <span className="chip">local</span>
           </div>
           <dl className="facts">
-            <div><dt>Docker API</dt><dd><code>1.51</code></dd></div>
+            <div><dt>Docker API</dt><dd><code>{health.data?.docker ?? '—'}</code></dd></div>
             <div><dt>Containers</dt><dd><strong>{up} of {total} up</strong></dd></div>
           </dl>
         </section>
         <section className="sticker widget" aria-labelledby="recent-heading">
           <h2 id="recent-heading"><span className="highlight">Recent syncs</span></h2>
-          <ActivityList entries={activity.slice(0, 3)} />
+          <ActivityList entries={[]} />
         </section>
         <div className="rail-art" aria-hidden="true">
           <Doodle motif="controller" className="rail-controller" />

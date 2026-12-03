@@ -80,8 +80,7 @@ function buildGraph(app: Application, network: boolean, selected: string | null,
       connect('root', serviceId)
     }
     for (const container of service.containers) {
-      const subtitle = container.health === 'degraded' ? 'restarting · exit 1'
-        : container.health === 'progressing' ? 'starting' : 'running · 2 d'
+      const subtitle = container.status.toLowerCase()
       addNode(container.name, network ? 265 : 472, row * gap, 208, {
         kind: 'container', title: container.name, subtitle, status: container.health,
         selected: container.name === selected, onSelect,

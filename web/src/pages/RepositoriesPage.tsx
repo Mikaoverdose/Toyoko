@@ -1,8 +1,12 @@
+import { useQuery } from '@tanstack/react-query'
 import { GitBranch } from 'lucide-react'
+import { appQueries } from '../api/queries'
+import QueryState from '../components/common/QueryState'
 import { appLink } from '../routes/paths'
-import { applications } from '../services/mockData'
 
 export default function RepositoriesPage() {
+  const { data: applications, error, refetch } = useQuery(appQueries.list())
+
   return (
     <main className="main-panel" id="main">
       <div className="section-heading">
@@ -11,14 +15,16 @@ export default function RepositoriesPage() {
       </div>
       <section className="sticker widget repositories" aria-labelledby="sources-heading">
         <h2 id="sources-heading"><span className="highlight">Git sources</span></h2>
-        <ul className="activity-list">
-          {applications.map((app) => (
-            <li key={app.id}>
-              <a href={appLink(app.id)}>{app.name}</a><code className="muted">{app.path}</code>
-              <span className="chip activity-when">{app.branch}</span>
-            </li>
-          ))}
-        </ul>
+        {applications ? (
+          <ul className="activity-list">
+            {applications.map((app) => (
+              <li key={app.id}>
+                <a href={appLink(app.id)}>{app.name}</a><code className="muted">{app.path || 'unknown'}</code>
+                <span className="chip activity-when">{app.branch || 'unknown'}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <QueryState label="applications" error={error} onRetry={() => void refetch()} />}
       </section>
     </main>
   )

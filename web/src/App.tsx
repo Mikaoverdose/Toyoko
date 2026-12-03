@@ -5,14 +5,13 @@ import Sidebar from './components/layout/Sidebar'
 import { useHashRoute } from './hooks/useHashRoute'
 import { useTheme } from './hooks/useTheme'
 import AppRoutes from './routes/AppRoutes'
-import { appLink } from './routes/paths'
-import { applications } from './services/mockData'
+import { appIdFromRoute } from './routes/paths'
 
 export default function App() {
   const route = useHashRoute()
   const [theme, changeTheme] = useTheme()
   const [search, setSearch] = useState('')
-  const isDetail = applications.some(({ id }) => appLink(id) === route)
+  const isDetail = appIdFromRoute(route) !== null
   const clearSearch = () => setSearch('')
 
   return (
