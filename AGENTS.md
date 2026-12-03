@@ -1,10 +1,10 @@
 # Agent Guide
 
-This file is the working guide for coding agents in this repository. Keep changes narrow, preserve existing behavior unless the task explicitly changes it, and verify claims against the current code. Treat the implementation, `server/go.mod`, `web/package.json`, and current tests as authoritative.
+This file is the working guide for coding agents in this repository. Keep changes narrow, preserve existing behavior unless the task explicitly changes it, and verify claims against the current code. Treat the implementation, `toyoko/go.mod`, `web/package.json`, and current tests as authoritative.
 
 ## Required reading
 
-Before writing or reviewing code, read [`docs/goodpractise.md`](docs/goodpractise.md). It lists the good practices for this tech stack (Go + Docker SDK backend, React 19 / TypeScript 7 / Vite / Tailwind v4 / TanStack Query / Zustand / React Flow / xterm.js / uPlot frontend) and the checks to run before calling work done. Follow it unless the existing code deliberately does otherwise; in that case, follow the code and flag the conflict (see Rule 7).
+Before writing or reviewing code, read [`docs/goodpractise.md`](docs/goodpractise.md). It lists the good practices for this tech stack (Go + Docker SDK Toyoko server and agent, React 19 / TypeScript 7 / Vite / Tailwind v4 / TanStack Query / Zustand / React Flow / xterm.js / uPlot frontend) and the checks to run before calling work done. Follow it unless the existing code deliberately does otherwise; in that case, follow the code and flag the conflict (see Rule 7).
 
 
 # Agent Rule

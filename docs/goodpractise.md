@@ -6,7 +6,7 @@ Best practices for the Toyoko tech stack, collected from official docs and well-
 
 | Area | Tech |
 | --- | --- |
-| Backend | Go 1.27, stdlib `net/http` (`ServeMux` with method patterns), Docker Engine SDK `github.com/moby/moby/client` |
+| Toyoko server + agent | Go 1.27, stdlib `net/http` (`ServeMux` with method patterns), Docker Engine SDK `github.com/moby/moby/client` |
 | Frontend | React 19, TypeScript 7 (native compiler), Vite 8, pnpm |
 | Styling | Tailwind CSS v4 (CSS-first `@theme` tokens in `web/src/index.css`), Geist fonts, Radix UI primitives, lucide-react icons |
 | State | TanStack Query v5 (server state), Zustand v5 (client/UI state) |
@@ -17,7 +17,9 @@ Dev setup: Vite proxies `/api` (including WebSockets) to the Go server on `:8080
 
 ---
 
-## 1. Go backend (`server/`)
+## 1. Go: Toyoko server and agent (`toyoko/`)
+
+One Go module with two binaries: `cmd/toyoko-server` (web API, storage, Git) and `cmd/toyoko-agent` (runs on each VPS and is the only part that talks to Docker). Shared code lives in `internal/`.
 
 ### HTTP server
 - **Use an explicit `http.Server` with timeouts**, not bare `http.ListenAndServe`. At minimum set `ReadHeaderTimeout` (protects against slowloris), plus `ReadTimeout` and `IdleTimeout`. Leave `WriteTimeout` at 0 (or handle per-route) for long-lived routes such as log streaming, exec/terminal WebSockets and event streams, because a global write timeout will cut them off.
@@ -181,9 +183,9 @@ Dev setup: Vite proxies `/api` (including WebSockets) to the Go server on `:8080
 ## 11. Git & workflow
 
 - Small, focused commits with a prefix: `feat:`, `fix:`, `add:`, `del:`, `chore:`, `style:`, `docs:`, `refactor:`, `test:`.
-- Never commit secrets, `.env` files, or build outputs (`server/toyoko`, `server/server`, `web/dist`).
+- Never commit secrets, `.env` files, or build outputs (`toyoko/toyoko-server`, `toyoko/toyoko-agent`, `web/dist`).
 - Before marking work done:
-  - Backend: `cd server && gofmt -l . && go vet ./... && go build ./... && go test ./...`
+  - Go: `cd toyoko && gofmt -l . && go vet ./... && go build ./... && go test ./...`
   - Frontend: `cd web && pnpm lint && pnpm build`
 
 ---
