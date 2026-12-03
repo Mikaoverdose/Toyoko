@@ -1,3 +1,4 @@
 .DS_Store
-/server/toyoko
-/server/server
+/toyoko/toyoko
+/toyoko/toyoko-server
+/toyoko/toyoko-agent
