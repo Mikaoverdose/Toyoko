@@ -58,7 +58,6 @@ function AppDetail({ app, refreshing, onRefresh }: {
   const service = app.services.find(({ containers }) => containers.some(({ name }) => name === selected))
   const container = service?.containers.find(({ name }) => name === selected)
   const { total } = containerCounts(app)
-  const network = `${app.name}_default`
   const drifted = app.revision !== app.target
   const changed = app.plan?.changes.filter(({ kind }) => kind === 'changed').length ?? 0
 
@@ -154,7 +153,7 @@ function AppDetail({ app, refreshing, onRefresh }: {
           </Tabs.Root>
         )}
       </main>
-      {container && service && <ContainerDetails key={container.name} container={container} image={service.image} network={network} onClose={closeDetails} />}
+      {container && <ContainerDetails key={container.id} container={container} onClose={closeDetails} />}
     </>
   )
 }
