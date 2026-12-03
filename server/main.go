@@ -1,31 +1,26 @@
 package main
 
 import (
-	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
-	"github.com/moby/moby/client"
+	"toyoko/internal/api"
+	"toyoko/internal/node"
 )
 
 func main() {
-	docker, err := client.New(client.FromEnv, client.WithAPIVersionNegotiation())
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+
+	docker, err := node.NewDocker()
 	if err != nil {
-		log.Fatalf("docker client: %v", err)
+		log.Error("start", slog.Any("err", err))
+		os.Exit(1)
 	}
 	defer docker.Close()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		ping, err := docker.Ping(r.Context(), client.PingOptions{})
-		if err != nil {
-			http.Error(w, "docker unreachable: "+err.Error(), http.StatusServiceUnavailable)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"docker": ping.APIVersion})
-	})
-
-	log.Println("listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	log.Info("listening", slog.String("addr", ":8080"))
+	if err := http.ListenAndServe(":8080", api.New(docker, log).Handler()); err != nil {
+		log.Error("serve", slog.Any("err", err))
+	}
 }
