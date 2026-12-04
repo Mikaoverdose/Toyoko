@@ -6,8 +6,8 @@ Goal: Toyoko is a **Docker management UI for Compose-based servers**, in the sam
 
 ## Where we are (2026-12-04)
 
-- **Web:** the "sticker desk" UI exists (Applications, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Applications, App detail, Repositories and the container drawer read from the API. Logs show "not available yet"; Stats still shows sample numbers. Zustand, xterm and uPlot are installed but not used yet.
-- **Toyoko server:** `toyoko/toyoko/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}` and `/api/containers/{id}` from the local Docker, read-only (Phases 0–1 done).
+- **Web:** the "sticker desk" UI exists (Applications, Containers, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Applications, Containers, App detail, Repositories and the container drawer read from the API and refresh from Docker events; the drawer has start / stop / restart / kill / pause / remove. Logs show "not available yet"; Stats still shows sample numbers. Zustand, xterm and uPlot are installed but not used yet.
+- **Toyoko server:** `toyoko/toyoko/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}`, `/api/containers`, `/api/containers/{id}`, container actions and remove, and the `/api/events` WebSocket from the local Docker (Phases 0–2 done). Mutating requests and WebSocket upgrades from another origin are refused until login lands.
 - **Toyoko agent:** `toyoko/toyoko/toyoko-agent` is a stub until Phase 8.
 - **Data model:** `web/src/types/app.types.ts`. An "application" is a compose project (`com.docker.compose.project` label).
 
@@ -72,7 +72,7 @@ Feature checklist, based on what Portainer CE and Arcane offer for a single Dock
 - `GET /api/apps`, `GET /api/apps/{id}`, `GET /api/containers/{id}`; containers grouped by compose project with health.
 - Web: `src/api/` client and `queryOptions()` factories; pages read from the API with loading and error states.
 
-### Phase 2 — Containers page + actions + live updates
+### Phase 2 — Containers page + actions + live updates ✅
 
 - `GET /api/containers`: every container, compose or not, with project, image, state, health, ports, created.
 - `POST /api/containers/{id}/{action}` for `start | stop | restart | kill | pause | unpause`; `DELETE /api/containers/{id}` (with `force` and `volumes` options). Actions allowlisted, IDs validated.
