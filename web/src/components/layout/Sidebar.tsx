@@ -1,8 +1,9 @@
-import { GitBranch, LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { Boxes, GitBranch, LayoutGrid, SlidersHorizontal } from 'lucide-react'
 import Doodle from '../common/Doodle'
 
 const navigation = [
   { label: 'Applications', href: '#/', icon: LayoutGrid },
+  { label: 'Containers', href: '#/containers', icon: Boxes },
   { label: 'Repositories', href: '#/repositories', icon: GitBranch },
   { label: 'Settings', href: '#/settings', icon: SlidersHorizontal },
 ]

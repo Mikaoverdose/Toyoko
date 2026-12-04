@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Application, ContainerDetail } from '../types/app.types'
+import type { Application, ContainerDetail, ContainerSummary } from '../types/app.types'
 import { fetchJson } from './client'
 
 // Apps and containers are refreshed by Docker events (useDockerEvents).
@@ -20,6 +20,10 @@ export const appQueries = {
 
 export const containerQueries = {
   all: () => ['containers'] as const,
+  list: () => queryOptions({
+    queryKey: [...containerQueries.all(), 'list'],
+    queryFn: ({ signal }) => fetchJson<ContainerSummary[]>('/api/containers', signal),
+  }),
   detail: (id: string) => queryOptions({
     queryKey: [...containerQueries.all(), 'detail', id],
     queryFn: ({ signal }) => fetchJson<ContainerDetail>(`/api/containers/${encodeURIComponent(id)}`, signal),

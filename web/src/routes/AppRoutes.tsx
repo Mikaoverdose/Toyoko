@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import ApplicationsPage from '../pages/ApplicationsPage'
+import ContainersPage from '../pages/ContainersPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RepositoriesPage from '../pages/RepositoriesPage'
 import SettingsPage from '../pages/SettingsPage'
@@ -24,6 +25,7 @@ export default function AppRoutes({ route, search, onClearSearch, theme, onTheme
       </Suspense>
     )
   }
+  if (route === '#/containers') return <ContainersPage query={search.trim()} onClearSearch={onClearSearch} />
   if (route === '#/repositories') return <RepositoriesPage />
   if (route === '#/settings') return <SettingsPage theme={theme} onThemeChange={onThemeChange} />
   if (route !== '#/') return <NotFoundPage />

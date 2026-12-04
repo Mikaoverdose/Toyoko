@@ -24,6 +24,23 @@ export type ContainerDetail = {
   networks: string[]
 }
 
+// One row of the Containers page; app and service are empty for standalone
+// containers.
+export type ContainerSummary = {
+  id: string
+  name: string
+  app: string
+  service: string
+  image: string
+  health: Health
+  state: string
+  // Docker's human-readable status, e.g. "Exited (1) 5 minutes ago".
+  status: string
+  // Formatted like `docker ps`, e.g. "0.0.0.0:8080->80/tcp".
+  ports: string[]
+  created: string
+}
+
 export type Service = {
   name: string
   image: string

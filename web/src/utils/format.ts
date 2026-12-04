@@ -13,3 +13,9 @@ export function source(app: Application) {
 export function plural(count: number, name: string) {
   return `${count} ${name}${count === 1 ? '' : 's'}`
 }
+
+// Docker reports an image whose tag was removed by its full ID; shorten it
+// to the 12 hex characters `docker ps` shows.
+export function shortImage(image: string) {
+  return image.startsWith('sha256:') ? image.slice(7, 19) : image
+}

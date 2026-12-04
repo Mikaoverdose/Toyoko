@@ -13,7 +13,8 @@ export default function App() {
   const [theme, changeTheme] = useTheme()
   useDockerEvents()
   const [search, setSearch] = useState('')
-  const isDetail = appIdFromRoute(route) !== null
+  // App detail and Containers show the container drawer in a wider rail.
+  const wideRail = appIdFromRoute(route) !== null || route === '#/containers'
   const clearSearch = () => setSearch('')
 
   return (
@@ -28,7 +29,7 @@ export default function App() {
       }}>Skip to content</a>
       <div className="desk-shell">
         <Header search={search} onSearch={setSearch} theme={theme} onThemeChange={changeTheme} />
-        <div className={`workspace ${isDetail ? 'detail-workspace' : ''}`}>
+        <div className={`workspace ${wideRail ? 'detail-workspace' : ''}`}>
           <Sidebar page={route.startsWith('#/apps/') ? '#/' : route} onNavigate={clearSearch} />
           <AppRoutes route={route} search={search} onClearSearch={clearSearch} theme={theme} onThemeChange={changeTheme} />
         </div>
