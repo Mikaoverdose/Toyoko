@@ -196,3 +196,12 @@ CI (tests, image builds), Kubernetes, Docker Swarm.
 3. Login: one admin password, or rely on a reverse proxy (e.g. Authelia / Cloudflare Access)?
 4. Show standalone containers (no compose project) under Applications too, or only on the Containers page?
 5. Part 2: one repo with a folder per project, or a repo per project? `go-git` or the `git` CLI?
+
+## Sources
+
+Feature list based on:
+
+- [Arcane on GitHub](https://github.com/getarcaneapp/arcane)
+- [Why Arcane might be the next big Docker UI for the home lab](https://www.virtualizationhowto.com/2025/12/why-arcane-might-be-the-next-big-docker-ui-for-the-home-lab/)
+- [Portainer CE on Docker Hub](https://hub.docker.com/r/portainer/portainer-ce)
+- [Portainer on GitHub](https://github.com/portainer/portainer)
