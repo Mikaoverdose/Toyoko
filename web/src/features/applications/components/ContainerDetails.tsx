@@ -6,6 +6,7 @@ import { containerQueries } from '../../../api/queries'
 import QueryState from '../../../components/common/QueryState'
 import StatusChip from '../../../components/common/StatusChip'
 import type { Container } from '../../../types/app.types'
+import ContainerActions from './ContainerActions'
 
 const logTabs = ['Summary', 'Logs', 'Events', 'Stats', 'Inspect'] as const
 
@@ -39,6 +40,7 @@ export default function ContainerDetails({ container, onClose }: {
         <StatusChip status={health} />
         {detail && detail.restartCount > 0 && <span className="note">restarted {detail.restartCount}×</span>}
       </div>
+      {detail && <ContainerActions id={detail.id} name={detail.name} state={detail.state} onRemoved={onClose} />}
       <dl className="facts detail-facts">
         <div><dt>Image</dt><dd><code>{detail?.image ?? '—'}</code></dd></div>
         <div><dt>State</dt><dd><strong>{container.status || state}</strong></dd></div>
