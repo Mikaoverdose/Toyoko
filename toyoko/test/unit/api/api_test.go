@@ -26,6 +26,29 @@ type fakeNode struct {
 	// calls records the actions that reached the node, e.g. "stop w1" or
 	// "remove w1 force=true volumes=false".
 	calls []string
+	// events feeds Events; closing it makes Events return eventsErr.
+	events    chan node.Event
+	eventsErr error
+	// eventsDone is closed when Events returns, so tests can check the
+	// Docker subscription ends with the socket.
+	eventsDone chan struct{}
+}
+
+func (f *fakeNode) Events(ctx context.Context, fn func(node.Event) error) error {
+	defer close(f.eventsDone)
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case e, ok := <-f.events:
+			if !ok {
+				return f.eventsErr
+			}
+			if err := fn(e); err != nil {
+				return err
+			}
+		}
+	}
 }
 
 func (f *fakeNode) ContainerAction(_ context.Context, id, action string) error {

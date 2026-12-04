@@ -18,6 +18,7 @@ type Node interface {
 	Container(ctx context.Context, id string) (node.ContainerDetail, error)
 	ContainerAction(ctx context.Context, id, action string) error
 	RemoveContainer(ctx context.Context, id string, force, volumes bool) error
+	Events(ctx context.Context, fn func(node.Event) error) error
 }
 
 // Server serves the HTTP API.
@@ -41,6 +42,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
 	mux.HandleFunc("POST /api/containers/{id}/{action}", s.containerAction)
 	mux.HandleFunc("DELETE /api/containers/{id}", s.removeContainer)
+	mux.HandleFunc("GET /api/events", s.events)
 	return sameOrigin(mux)
 }
 
