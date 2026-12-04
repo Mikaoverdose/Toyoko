@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, X } from 'lucide-react'
 import { useState } from 'react'
 import { containerQueries } from '../../../api/queries'
+import { appLink } from '../../../routes/paths'
 import QueryState from '../../../components/common/QueryState'
 import StatusChip from '../../../components/common/StatusChip'
 import type { Container } from '../../../types/app.types'
@@ -52,7 +53,9 @@ export default function ContainerDetails({ container, onClose }: {
           {logTabs.map((tab) => <Tabs.Trigger className="tab-button" key={tab} value={tab}>{tab}</Tabs.Trigger>)}
         </Tabs.List>
         <Tabs.Content value="Summary" className="detail-pane">
-          {detail ? <p>{container.name} is {state} in service <code>{detail.service}</code> of <code>{detail.app}</code>.</p>
+          {detail ? (detail.app
+            ? <p>{container.name} is {state} in service <code>{detail.service}</code> of <a href={appLink(detail.app)}><code>{detail.app}</code></a>.</p>
+            : <p>{container.name} is {state}. It is a standalone container, not part of a compose app.</p>)
             : <QueryState label="container details" error={error} onRetry={() => void refetch()} />}
         </Tabs.Content>
         <Tabs.Content value="Logs" className="detail-pane">
