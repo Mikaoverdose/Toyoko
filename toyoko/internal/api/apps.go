@@ -43,6 +43,15 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, found[0])
 }
 
+func (s *Server) listContainers(w http.ResponseWriter, r *http.Request) {
+	containers, err := s.node.Containers(r.Context(), "")
+	if err != nil {
+		s.dockerError(w, "list containers", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, apps.Summaries(containers))
+}
+
 func (s *Server) getContainer(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !validID.MatchString(id) {

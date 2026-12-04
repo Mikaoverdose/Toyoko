@@ -4,7 +4,10 @@
 package apps
 
 import (
+	"fmt"
+	"net"
 	"sort"
+	"time"
 
 	"toyoko/internal/node"
 )
@@ -63,6 +66,21 @@ type ContainerDetail struct {
 	StartedAt    string   `json:"startedAt"`
 	FinishedAt   string   `json:"finishedAt"`
 	Networks     []string `json:"networks"`
+}
+
+// ContainerSummary is one row of the Containers page. App and Service are
+// empty for standalone containers.
+type ContainerSummary struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	App     string   `json:"app"`
+	Service string   `json:"service"`
+	Image   string   `json:"image"`
+	Health  Health   `json:"health"`
+	State   string   `json:"state"`
+	Status  string   `json:"status"`
+	Ports   []string `json:"ports"`
+	Created string   `json:"created"`
 }
 
 // ContainerHealth maps Docker's state and healthcheck status to a Health.
@@ -161,4 +179,43 @@ func Detail(c node.ContainerDetail) ContainerDetail {
 		FinishedAt:   c.FinishedAt,
 		Networks:     networks,
 	}
+}
+
+// Summaries converts listed containers for the Containers page, sorted by
+// name so the list is stable between refetches.
+func Summaries(containers []node.Container) []ContainerSummary {
+	out := make([]ContainerSummary, 0, len(containers))
+	for _, c := range containers {
+		ports := make([]string, 0, len(c.Ports))
+		for _, p := range c.Ports {
+			ports = append(ports, formatPort(p))
+		}
+		out = append(out, ContainerSummary{
+			ID:      c.ID,
+			Name:    c.Name,
+			App:     c.Project,
+			Service: c.Service,
+			Image:   c.Image,
+			Health:  ContainerHealth(c.State, c.Health),
+			State:   c.State,
+			Status:  c.Status,
+			Ports:   ports,
+			Created: time.Unix(c.Created, 0).UTC().Format(time.RFC3339),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// formatPort writes a port the way `docker ps` does: "0.0.0.0:8080->80/tcp"
+// when published, "80/tcp" when only exposed.
+func formatPort(p node.Port) string {
+	if p.Public == 0 {
+		return fmt.Sprintf("%d/%s", p.Private, p.Type)
+	}
+	host := fmt.Sprintf("%d", p.Public)
+	if p.IP != "" {
+		host = net.JoinHostPort(p.IP, host)
+	}
+	return fmt.Sprintf("%s->%d/%s", host, p.Private, p.Type)
 }

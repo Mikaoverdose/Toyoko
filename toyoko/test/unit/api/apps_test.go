@@ -16,6 +16,7 @@ var shopNode = &fakeNode{
 		{ID: "a1", Name: "shop-api-1", Project: "shop", Service: "api", Image: "shop/api:1.8", State: "running"},
 		{ID: "w1", Name: "shop-worker-1", Project: "shop", Service: "worker", Image: "shop/worker:1.8", State: "exited"},
 		{ID: "b1", Name: "blog-web-1", Project: "blog", Service: "web", Image: "ghost:6", State: "running"},
+		{ID: "s1", Name: "scratch", Image: "alpine", State: "running"},
 	},
 	details: map[string]node.ContainerDetail{
 		"w1": {Container: node.Container{ID: "w1", Name: "shop-worker-1", Project: "shop", Service: "worker", State: "exited"}, ExitCode: 1},
@@ -50,6 +51,28 @@ func TestListAppsEmptyIsArray(t *testing.T) {
 	_, body := getRaw(t, newTestServer(&fakeNode{}), "/api/apps")
 	if strings.TrimSpace(body) != "[]" {
 		t.Errorf("body = %s, want []", body)
+	}
+}
+
+func TestListContainers(t *testing.T) {
+	// Unlike /api/apps, the Containers page must include standalone containers.
+	code, body := getRaw(t, newTestServer(shopNode), "/api/containers")
+	if code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", code, body)
+	}
+	var list []struct{ ID, App string }
+	if err := json.Unmarshal([]byte(body), &list); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, c := range list {
+		ids = append(ids, c.ID)
+	}
+	if strings.Join(ids, ",") != "b1,s1,a1,w1" {
+		t.Errorf("ids = %v, want all four containers sorted by name", ids)
+	}
+	if _, body := getRaw(t, newTestServer(&fakeNode{}), "/api/containers"); strings.TrimSpace(body) != "[]" {
+		t.Errorf("empty host body = %s, want []", body)
 	}
 }
 
@@ -88,7 +111,7 @@ func TestGetContainer(t *testing.T) {
 func TestDockerFailureHidesDetails(t *testing.T) {
 	// Docker errors can contain socket paths; the browser gets a safe message.
 	h := newTestServer(&fakeNode{err: errors.New("dial unix /var/run/docker.sock: permission denied")})
-	for _, path := range []string{"/api/apps", "/api/apps/shop", "/api/containers/w1"} {
+	for _, path := range []string{"/api/apps", "/api/apps/shop", "/api/containers", "/api/containers/w1"} {
 		code, body := get(t, h, path)
 		if code != http.StatusBadGateway || body["error"] != "docker request failed" {
 			t.Errorf("GET %s = %d %v, want 502 with a safe message", path, code, body)

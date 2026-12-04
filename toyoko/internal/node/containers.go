@@ -21,7 +21,7 @@ const (
 // ErrNotFound is returned when a container does not exist.
 var ErrNotFound = errors.New("not found")
 
-// Container is one container that belongs to a compose project.
+// Container is one container, in a compose project or standalone.
 type Container struct {
 	ID      string
 	Name    string
@@ -36,6 +36,20 @@ type Container struct {
 	Health string
 	// Status is Docker's human-readable status, e.g. "Up 2 hours".
 	Status string
+	// Created is when the container was created, in Unix seconds.
+	Created int64
+	Ports   []Port
+}
+
+// Port is one published or exposed container port.
+type Port struct {
+	// IP is the host address the port is bound to, empty when not published.
+	IP      string
+	Private uint16
+	// Public is the host port, 0 when not published.
+	Public uint16
+	// Type is tcp, udp or sctp.
+	Type string
 }
 
 // ContainerDetail is a container with the fields the details drawer needs.
@@ -48,17 +62,14 @@ type ContainerDetail struct {
 	Networks     []string
 }
 
-// Containers lists every container with a compose project label, running or
-// not. With project set, only that project's containers are returned.
+// Containers lists every container, running or not, compose or standalone.
+// With project set, only that project's containers are returned.
 func (d *Docker) Containers(ctx context.Context, project string) ([]Container, error) {
-	label := ProjectLabel
+	opts := client.ContainerListOptions{All: true}
 	if project != "" {
-		label += "=" + project
+		opts.Filters = make(client.Filters).Add("label", ProjectLabel+"="+project)
 	}
-	res, err := d.client.ContainerList(ctx, client.ContainerListOptions{
-		All:     true,
-		Filters: make(client.Filters).Add("label", label),
-	})
+	res, err := d.client.ContainerList(ctx, opts)
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
@@ -71,6 +82,14 @@ func (d *Docker) Containers(ctx context.Context, project string) ([]Container, e
 			Image:   c.Image,
 			State:   string(c.State),
 			Status:  c.Status,
+			Created: c.Created,
+		}
+		for _, p := range c.Ports {
+			port := Port{Private: p.PrivatePort, Public: p.PublicPort, Type: p.Type}
+			if p.IP.IsValid() {
+				port.IP = p.IP.String()
+			}
+			item.Ports = append(item.Ports, port)
 		}
 		if len(c.Names) > 0 {
 			item.Name = strings.TrimPrefix(c.Names[0], "/")
