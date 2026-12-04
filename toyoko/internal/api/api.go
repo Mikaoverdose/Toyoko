@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"toyoko/internal/node"
 )
@@ -15,6 +16,8 @@ type Node interface {
 	Ping(ctx context.Context) (string, error)
 	Containers(ctx context.Context, project string) ([]node.Container, error)
 	Container(ctx context.Context, id string) (node.ContainerDetail, error)
+	ContainerAction(ctx context.Context, id, action string) error
+	RemoveContainer(ctx context.Context, id string, force, volumes bool) error
 }
 
 // Server serves the HTTP API.
@@ -36,7 +39,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/apps/{id}", s.getApp)
 	mux.HandleFunc("GET /api/containers", s.listContainers)
 	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
-	return mux
+	mux.HandleFunc("POST /api/containers/{id}/{action}", s.containerAction)
+	mux.HandleFunc("DELETE /api/containers/{id}", s.removeContainer)
+	return sameOrigin(mux)
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
@@ -60,4 +65,23 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
+}
+
+// sameOrigin refuses requests that change something, and WebSocket upgrades,
+// when they come from another site's page. Without it, any page open in the
+// browser could stop or remove containers on this loopback server.
+// Requests with no Origin header (curl, same-origin GETs) pass.
+func sameOrigin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		safe := r.Method == http.MethodGet || r.Method == http.MethodHead
+		upgrade := r.Header.Get("Upgrade") != ""
+		if origin := r.Header.Get("Origin"); origin != "" && (!safe || upgrade) {
+			u, err := url.Parse(origin)
+			if err != nil || u.Host != r.Host {
+				writeError(w, http.StatusForbidden, "cross-origin request refused")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }

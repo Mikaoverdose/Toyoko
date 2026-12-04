@@ -144,3 +144,50 @@ func detail(c container.InspectResponse) ContainerDetail {
 	}
 	return d
 }
+
+// ErrConflict is returned when Docker refuses an action because of the
+// container's state, e.g. removing a running container without force.
+var ErrConflict = errors.New("conflict")
+
+// ContainerAction runs start, stop, restart, kill, pause or unpause on a
+// container. Any other action is an error.
+func (d *Docker) ContainerAction(ctx context.Context, id, action string) error {
+	var err error
+	switch action {
+	case "start":
+		_, err = d.client.ContainerStart(ctx, id, client.ContainerStartOptions{})
+	case "stop":
+		_, err = d.client.ContainerStop(ctx, id, client.ContainerStopOptions{})
+	case "restart":
+		_, err = d.client.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
+	case "kill":
+		_, err = d.client.ContainerKill(ctx, id, client.ContainerKillOptions{})
+	case "pause":
+		_, err = d.client.ContainerPause(ctx, id, client.ContainerPauseOptions{})
+	case "unpause":
+		_, err = d.client.ContainerUnpause(ctx, id, client.ContainerUnpauseOptions{})
+	default:
+		return fmt.Errorf("unknown container action %q", action)
+	}
+	return containerErr(err, action, id)
+}
+
+// RemoveContainer deletes a container. force stops it first if it is
+// running; volumes also removes its anonymous volumes.
+func (d *Docker) RemoveContainer(ctx context.Context, id string, force, volumes bool) error {
+	_, err := d.client.ContainerRemove(ctx, id, client.ContainerRemoveOptions{Force: force, RemoveVolumes: volumes})
+	return containerErr(err, "remove", id)
+}
+
+func containerErr(err error, action, id string) error {
+	switch {
+	case err == nil:
+		return nil
+	case cerrdefs.IsNotFound(err):
+		return ErrNotFound
+	case cerrdefs.IsConflict(err):
+		return fmt.Errorf("%s container %s: %w: %v", action, id, ErrConflict, err)
+	default:
+		return fmt.Errorf("%s container %s: %w", action, id, err)
+	}
+}

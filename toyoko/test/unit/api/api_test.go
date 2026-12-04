@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,21 @@ type fakeNode struct {
 	err        error
 	containers []node.Container
 	details    map[string]node.ContainerDetail
+	// actionErr is returned by ContainerAction and RemoveContainer.
+	actionErr error
+	// calls records the actions that reached the node, e.g. "stop w1" or
+	// "remove w1 force=true volumes=false".
+	calls []string
+}
+
+func (f *fakeNode) ContainerAction(_ context.Context, id, action string) error {
+	f.calls = append(f.calls, action+" "+id)
+	return f.actionErr
+}
+
+func (f *fakeNode) RemoveContainer(_ context.Context, id string, force, volumes bool) error {
+	f.calls = append(f.calls, fmt.Sprintf("remove %s force=%t volumes=%t", id, force, volumes))
+	return f.actionErr
 }
 
 func (f *fakeNode) Ping(context.Context) (string, error) { return f.version, f.err }
