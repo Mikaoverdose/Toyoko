@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Mascot from './components/common/Mascot'
 import Header from './components/layout/Header'
 import Sidebar from './components/layout/Sidebar'
+import { useDockerEvents } from './hooks/useDockerEvents'
 import { useHashRoute } from './hooks/useHashRoute'
 import { useTheme } from './hooks/useTheme'
 import AppRoutes from './routes/AppRoutes'
@@ -10,6 +11,7 @@ import { appIdFromRoute } from './routes/paths'
 export default function App() {
   const route = useHashRoute()
   const [theme, changeTheme] = useTheme()
+  useDockerEvents()
   const [search, setSearch] = useState('')
   const isDetail = appIdFromRoute(route) !== null
   const clearSearch = () => setSearch('')
