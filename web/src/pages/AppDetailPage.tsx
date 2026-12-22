@@ -3,13 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { ApiError } from '../api/client'
-import { appQueries } from '../api/queries'
+import { appQueries, operationQueries } from '../api/queries'
 import PanelBoundary from '../components/common/PanelBoundary'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import StickerDialog from '../components/common/StickerDialog'
 import ActivityList from '../features/applications/components/ActivityList'
+import AppActions from '../features/applications/components/AppActions'
 import ContainerDetails from '../features/applications/components/ContainerDetails'
+import OperationOutput from '../features/applications/components/OperationOutput'
 import SyncDialog from '../features/applications/components/SyncDialog'
 import { containerCounts, plural, source } from '../utils/format'
 import type { Application } from '../types/app.types'
@@ -41,6 +43,14 @@ function AppDetail({ app, refreshing, onRefresh }: {
   const [selected, setSelected] = useState<string | null>(() =>
     app.services.flatMap(({ containers }) => containers).find(({ health }) => health === 'degraded')?.name ?? null,
   )
+  const { data: operations = [] } = useQuery(operationQueries.list(app.id))
+  const [historyOpen, setHistoryOpen] = useState(false)
+  // The operation whose output is shown: the one picked, else the latest if it
+  // still runs or failed. null after closing it.
+  const [picked, setPicked] = useState<{ id: number | null; latest?: number }>()
+  const latest = app.operation ?? operations[0]
+  const latestId = latest && latest.status !== 'succeeded' ? latest.id : null
+  const shownId = picked && (picked.id !== null || picked.latest === latest?.id) ? picked.id : latestId
   const service = app.services.find(({ containers }) => containers.some(({ name }) => name === selected))
   const container = service?.containers.find(({ name }) => name === selected)
   const { total } = containerCounts(app)
@@ -80,10 +90,13 @@ function AppDetail({ app, refreshing, onRefresh }: {
             </button>
             <StickerDialog
               trigger={<button className="button button-white" type="button">History</button>}
-              icon={History} title={<span className="highlight">Sync history</span>}
-              description={`Recorded syncs for ${app.name}.`} compact
+              icon={History} title={<span className="highlight">History</span>}
+              description={`Recorded operations of ${app.name}.`} compact open={historyOpen} onOpenChange={setHistoryOpen}
             >
-              <ActivityList entries={[]} showRevision />
+              <ActivityList operations={operations} onSelect={(id) => {
+                setPicked({ id })
+                setHistoryOpen(false)
+              }} />
             </StickerDialog>
             <SyncDialog app={app} />
           </div>
@@ -94,10 +107,12 @@ function AppDetail({ app, refreshing, onRefresh }: {
           {drifted && <span className="chip status-outofsync">target <code>{app.target}</code>{app.plan && <> · {app.plan.message}</>}</span>}
           {app.revision && <span className="chip">synced {app.lastSync.toLowerCase()} · {app.method}</span>}
         </div>
+        <AppActions app={app} onStarted={({ id }) => setPicked({ id })} />
+        {shownId !== null && <OperationOutput key={shownId} id={shownId} onClose={() => setPicked({ id: null, latest: latest?.id })} />}
         {app.services.length === 0 ? (
           <div className="sticker empty-state">
             <Package size={24} aria-hidden="true" />
-            <p>No resources deployed yet.</p>
+            <p>{app.operation ? 'Containers show up here once they are created.' : 'Nothing is deployed. Press Deploy to start it.'}</p>
           </div>
         ) : (
           <Tabs.Root className="tab-stack" value={view} onValueChange={setView}>

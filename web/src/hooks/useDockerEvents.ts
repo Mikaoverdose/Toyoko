@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { appQueries, containerQueries } from '../api/queries'
+import { appQueries, containerQueries, operationQueries } from '../api/queries'
 import { openStream } from '../api/socket'
 
 // A compose up or down sends a burst of events; refetch once per burst.
@@ -21,6 +21,7 @@ export function useDockerEvents() {
     const refresh = () => {
       void queryClient.invalidateQueries({ queryKey: appQueries.all() })
       void queryClient.invalidateQueries({ queryKey: containerQueries.all() })
+      void queryClient.invalidateQueries({ queryKey: operationQueries.all() })
     }
 
     const connect = () => {

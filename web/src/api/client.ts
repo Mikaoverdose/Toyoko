@@ -30,3 +30,15 @@ export async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<
 export async function send(method: 'POST' | 'DELETE', path: string): Promise<void> {
   await throwIfFailed(await fetch(path, { method, headers: { Accept: 'application/json' } }))
 }
+
+// Sends a request, with a JSON body if there is one, that answers with JSON
+// or with nothing (204).
+export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  await throwIfFailed(response)
+  return (response.status === 204 ? undefined : await response.json()) as T
+}

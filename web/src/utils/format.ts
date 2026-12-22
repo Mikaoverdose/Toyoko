@@ -1,4 +1,4 @@
-import type { Application } from '../types/app.types'
+import type { Application, Operation } from '../types/app.types'
 
 export function containerCounts(app: Application) {
   const containers = app.services.flatMap((item) => item.containers)
@@ -28,4 +28,20 @@ export function formatBytes(bytes: number) {
     unit++
   }
   return `${bytes.toFixed(unit > 0 && bytes < 100 ? 1 : 0)} ${units[unit]}`
+}
+
+export const operationLabels: Record<Operation['action'], string> = {
+  up: 'Deploy',
+  down: 'Take down',
+  restart: 'Restart',
+  pull: 'Pull images',
+  delete: 'Delete',
+}
+
+// Time of day for today, else the date too.
+export function formatWhen(time: string) {
+  const date = new Date(time)
+  const clock = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  if (date.toDateString() === new Date().toDateString()) return clock
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${clock}`
 }

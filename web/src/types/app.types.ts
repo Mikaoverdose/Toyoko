@@ -91,9 +91,36 @@ export type Application = {
   method: 'auto' | 'manual'
   services: Service[]
   plan?: SyncPlan
+  // Managed apps can be edited and deployed; adopted ones were started
+  // outside Toyoko and keep their own folder.
+  managed: boolean
+  adopted: boolean
+  // The operation running right now.
+  operation: Operation | null
 }
 
-export type SyncEntry = Pick<Application, 'id' | 'name' | 'revision' | 'method'> & {
-  when: string
-  status: 'progressing' | 'healthy'
+export type AppAction = 'up' | 'down' | 'restart' | 'pull'
+
+// One compose command Toyoko ran on an app.
+export type Operation = {
+  id: number
+  app: string
+  action: AppAction | 'delete'
+  status: 'running' | 'succeeded' | 'failed'
+  startedAt: string
+  // Empty while it runs.
+  finishedAt: string
+}
+
+export type OperationMessage = {
+  operation: Operation
+  // What was written since the previous message.
+  output: string
+}
+
+export type ComposeFiles = {
+  compose: string
+  env: string
+  // Sent back when saving, so changes made on disk are noticed.
+  version: string
 }

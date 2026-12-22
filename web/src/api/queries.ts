@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Application, ContainerDetail, ContainerSummary } from '../types/app.types'
+import type { Application, ComposeFiles, ContainerDetail, ContainerSummary, Operation } from '../types/app.types'
 import { fetchJson } from './client'
 
 // Apps and containers are refreshed by Docker events (useDockerEvents).
@@ -15,6 +15,24 @@ export const appQueries = {
   detail: (id: string) => queryOptions({
     queryKey: [...appQueries.all(), 'detail', id],
     queryFn: ({ signal }) => fetchJson<Application>(`/api/apps/${encodeURIComponent(id)}`, signal),
+  }),
+}
+
+// Not under appQueries: Docker events must not refetch it while it is edited.
+// It holds secrets, so it is dropped as soon as the editor closes.
+export const composeQuery = (id: string) => queryOptions({
+  queryKey: ['compose', id],
+  queryFn: ({ signal }) => fetchJson<ComposeFiles>(`/api/apps/${encodeURIComponent(id)}/compose`, signal),
+  gcTime: 0,
+  staleTime: Infinity,
+})
+
+export const operationQueries = {
+  all: () => ['operations'] as const,
+  // The newest operations of one app, or of all apps.
+  list: (app = '') => queryOptions({
+    queryKey: [...operationQueries.all(), app],
+    queryFn: ({ signal }) => fetchJson<Operation[]>(`/api/operations?${new URLSearchParams({ app })}`, signal),
   }),
 }
 

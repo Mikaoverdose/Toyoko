@@ -395,7 +395,7 @@ h2 { font-size: 1.05rem; }
 
 .activity-list svg { flex: none; }
 
-.activity-list a {
+.activity-list a, .activity-list button {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -404,7 +404,7 @@ h2 { font-size: 1.05rem; }
   font-weight: 800;
 }
 
-.activity-list a:hover, .breadcrumb a:hover { text-decoration: underline; }
+.activity-list a:hover, .activity-list button:hover, .breadcrumb a:hover { text-decoration: underline; }
 .activity-list .muted { font-size: .8125rem; }
 .activity-when { margin-left: auto; white-space: nowrap; }
 
@@ -656,11 +656,23 @@ h2 { font-size: 1.05rem; }
 .dialog-section, .dialog-form, .dialog-form label { display: grid; gap: 8px; }
 .dialog-form label { font-weight: 700; }
 .dialog-form .error-text { color: var(--color-degraded); }
+.dialog-form textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+  font-weight: 400;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow: auto;
+}
+.dialog-form textarea.compose-text { min-height: min(320px, 38dvh); }
 .dialog-form .check-option { display: flex; }
 
 .check-option {
+  display: flex;
   min-height: 44px;
   align-items: center;
+  gap: 8px;
   padding: 6px 12px;
   border-radius: var(--radius-control);
   background: var(--color-tint-1);

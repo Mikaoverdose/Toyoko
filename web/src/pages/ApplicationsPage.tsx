@@ -2,13 +2,13 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { useQuery } from '@tanstack/react-query'
 import { LayoutGrid, SearchX } from 'lucide-react'
 import { useState } from 'react'
-import { appQueries, healthQuery } from '../api/queries'
+import { appQueries, healthQuery, operationQueries } from '../api/queries'
 import Doodle from '../components/common/Doodle'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import ActivityList from '../features/applications/components/ActivityList'
 import { appLink } from '../routes/paths'
-import { containerCounts, plural, source } from '../utils/format'
+import { containerCounts, operationLabels, plural, source } from '../utils/format'
 import type { Application } from '../types/app.types'
 
 const filters = [
@@ -43,11 +43,13 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
             <div className="chips">
               <StatusChip status={app.health} />
               {app.revision && <StatusChip status={drifted ? 'outofsync' : 'synced'} />}
+              {app.operation && <span className="chip status-progressing">{operationLabels[app.operation.action]}…</span>}
+              {!app.managed && <span className="chip">read-only</span>}
             </div>
             <dl className="facts">
               <div><dt>Source</dt><dd><code>{source(app)}</code></dd></div>
               <div><dt>Revision</dt><dd><code>{app.revision || '—'}{drifted && <> → <span className="text-outofsync">{app.target}</span></>}</code></dd></div>
-              <div><dt>Containers</dt><dd><strong>{up} of {total} up</strong></dd></div>
+              <div><dt>Containers</dt><dd><strong>{total ? `${up} of ${total} up` : 'none yet'}</strong></dd></div>
               <div><dt>Last sync</dt><dd>{app.lastSync || 'unknown'}</dd></div>
             </dl>
           </article>
@@ -64,6 +66,7 @@ export default function ApplicationsPage({ query, onClearSearch }: {
   const [filter, setFilter] = useState('all')
   const { data: apps = [], isPending, error, refetch } = useQuery(appQueries.list())
   const health = useQuery(healthQuery())
+  const operations = useQuery(operationQueries.list())
   const matches = apps.filter((app) => [
     app.name, app.path, ...app.services.flatMap((service) => service.containers.map(({ name }) => name)),
   ].some((value) => value.toLowerCase().includes(query.toLowerCase())))
@@ -111,8 +114,8 @@ export default function ApplicationsPage({ query, onClearSearch }: {
           </dl>
         </section>
         <section className="sticker widget" aria-labelledby="recent-heading">
-          <h2 id="recent-heading"><span className="highlight">Recent syncs</span></h2>
-          <ActivityList entries={[]} />
+          <h2 id="recent-heading"><span className="highlight">Recent activity</span></h2>
+          <ActivityList operations={(operations.data ?? []).slice(0, 6)} />
         </section>
         <div className="rail-art" aria-hidden="true">
           <Doodle motif="controller" className="rail-controller" />
