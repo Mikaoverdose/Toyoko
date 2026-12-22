@@ -25,6 +25,7 @@ func docker(t *testing.T, args ...string) string {
 }
 
 func TestTerminalCloseLeavesNoProcesses(t *testing.T) {
+	t.Parallel()
 	// Docker keeps an exec'd shell alive after its connection closes. Without
 	// our hang-up, each closed terminal would leak processes in the user's
 	// container, including whatever was still running in the foreground.

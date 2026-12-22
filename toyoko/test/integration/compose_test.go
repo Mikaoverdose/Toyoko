@@ -109,13 +109,13 @@ func TestProjectAgainstDocker(t *testing.T) {
 	}
 
 	files, _ = m.Files(t.Context(), name)
-	files.Compose = strings.Replace(stackV1, "redis:alpine", "localhost:1/missing:1", 1)
+	files.Compose = stackV1 + "    entrypoint: /no-such-command\n"
 	if err := m.Update(t.Context(), name, files); err != nil {
 		t.Fatal(err)
 	}
 	op, err = m.Start(t.Context(), name, "up")
-	if op, output := finish(t, m, op, err); op.Status != store.Failed || !strings.Contains(output, "localhost:1") {
-		t.Errorf("up with a missing image = %s:\n%s\nwant failed with Docker's reason", op.Status, output)
+	if op, output := finish(t, m, op, err); op.Status != store.Failed || !strings.Contains(output, "/no-such-command") {
+		t.Errorf("up with a broken entrypoint = %s:\n%s\nwant failed with Docker's reason", op.Status, output)
 	}
 
 	op, err = m.Delete(t.Context(), name, true)
