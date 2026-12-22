@@ -1,10 +1,10 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { useQuery } from '@tanstack/react-query'
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react'
-import { Component, lazy, Suspense, useCallback, useState } from 'react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { ApiError } from '../api/client'
 import { appQueries } from '../api/queries'
+import PanelBoundary from '../components/common/PanelBoundary'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import StickerDialog from '../components/common/StickerDialog'
@@ -17,20 +17,6 @@ import NotFoundPage from './NotFoundPage'
 
 const ResourceGraph = lazy(() => import('../features/applications/components/ResourceGraph'))
 const views = ['Tree', 'Network', 'List'] as const
-
-class GraphBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed
-      ? <p className="sticker empty-state" role="alert">The resource map could not load. Open the List tab to view your containers.</p>
-      : this.props.children
-  }
-}
 
 export default function AppDetailPage({ id }: { id: string }) {
   const { data: app, error, refetch, isFetching } = useQuery(appQueries.detail(id))
@@ -124,11 +110,11 @@ function AppDetail({ app, refreshing, onRefresh }: {
             {(['Tree', 'Network'] as const).map((name) => (
               <Tabs.Content key={name} value={name}>
                 {view === name && (
-                  <GraphBoundary>
+                  <PanelBoundary message="The resource map could not load. Open the List tab to view your containers.">
                     <Suspense fallback={<p className="sticker empty-state" role="status">Loading the resource map…</p>}>
                       <ResourceGraph app={app} network={name === 'Network'} selected={selected} onSelect={selectContainer} />
                     </Suspense>
-                  </GraphBoundary>
+                  </PanelBoundary>
                 )}
               </Tabs.Content>
             ))}
