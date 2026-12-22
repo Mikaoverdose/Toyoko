@@ -120,7 +120,7 @@ func TestStreamBadRequests(t *testing.T) {
 	}
 	for _, tt := range tests {
 		n := newStreamNode()
-		if rec := do(newTestServer(n), "GET", tt.path, nil); rec.Code != tt.want {
+		if rec := do(newTestServer(t, n), "GET", tt.path, nil); rec.Code != tt.want {
 			t.Errorf("GET %s = %d, want %d", tt.path, rec.Code, tt.want)
 		}
 		if len(n.calls) != 0 {
@@ -244,9 +244,10 @@ func TestStreamsLeakNoGoroutines(t *testing.T) {
 			for range rounds {
 				open(path)
 			}
-			// Each round leaves its idle test server (cleaned up later), so
-			// compare per round: a leak adds more than the server's one.
-			if after := settle(before + rounds); after > before+rounds {
+			// Each round leaves its idle test server and database (cleaned up
+			// later), one goroutine each, so compare per round: a leak adds more.
+			limit := before + 2*rounds
+			if after := settle(limit); after > limit {
 				t.Errorf("goroutines grew from %d to %d over %d streams", before, after, rounds)
 			}
 		})

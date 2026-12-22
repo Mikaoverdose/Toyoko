@@ -59,7 +59,7 @@ func TestContainerActions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			n := &fakeNode{actionErr: tt.actionErr}
-			rec := do(newTestServer(n), tt.method, tt.path, nil)
+			rec := do(newTestServer(t, n), tt.method, tt.path, nil)
 			if rec.Code != tt.want {
 				t.Errorf("%s %s = %d (%s), want %d", tt.method, tt.path, rec.Code, rec.Body.String(), tt.want)
 			}
@@ -100,7 +100,7 @@ func TestCrossOriginActionsRefused(t *testing.T) {
 			if tt.method == "POST" {
 				path += "/stop"
 			}
-			rec := do(newTestServer(n), tt.method, path, tt.header)
+			rec := do(newTestServer(t, n), tt.method, path, tt.header)
 			if rec.Code != tt.want {
 				t.Errorf("code = %d (%s), want %d", rec.Code, rec.Body.String(), tt.want)
 			}

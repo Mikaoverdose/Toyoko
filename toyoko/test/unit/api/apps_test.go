@@ -31,7 +31,7 @@ func getRaw(t *testing.T, h http.Handler, path string) (int, string) {
 }
 
 func TestListApps(t *testing.T) {
-	code, body := getRaw(t, newTestServer(shopNode), "/api/apps")
+	code, body := getRaw(t, newTestServer(t, shopNode), "/api/apps")
 	if code != http.StatusOK {
 		t.Fatalf("status = %d, body %s", code, body)
 	}
@@ -48,7 +48,7 @@ func TestListApps(t *testing.T) {
 
 func TestListAppsEmptyIsArray(t *testing.T) {
 	// The UI maps over the list; null would crash it on a fresh host.
-	_, body := getRaw(t, newTestServer(&fakeNode{}), "/api/apps")
+	_, body := getRaw(t, newTestServer(t, &fakeNode{}), "/api/apps")
 	if strings.TrimSpace(body) != "[]" {
 		t.Errorf("body = %s, want []", body)
 	}
@@ -56,7 +56,7 @@ func TestListAppsEmptyIsArray(t *testing.T) {
 
 func TestListContainers(t *testing.T) {
 	// Unlike /api/apps, the Containers page must include standalone containers.
-	code, body := getRaw(t, newTestServer(shopNode), "/api/containers")
+	code, body := getRaw(t, newTestServer(t, shopNode), "/api/containers")
 	if code != http.StatusOK {
 		t.Fatalf("status = %d, body %s", code, body)
 	}
@@ -71,13 +71,13 @@ func TestListContainers(t *testing.T) {
 	if strings.Join(ids, ",") != "b1,s1,a1,w1" {
 		t.Errorf("ids = %v, want all four containers sorted by name", ids)
 	}
-	if _, body := getRaw(t, newTestServer(&fakeNode{}), "/api/containers"); strings.TrimSpace(body) != "[]" {
+	if _, body := getRaw(t, newTestServer(t, &fakeNode{}), "/api/containers"); strings.TrimSpace(body) != "[]" {
 		t.Errorf("empty host body = %s, want []", body)
 	}
 }
 
 func TestGetApp(t *testing.T) {
-	h := newTestServer(shopNode)
+	h := newTestServer(t, shopNode)
 	tests := []struct {
 		path string
 		want int
@@ -98,7 +98,7 @@ func TestGetApp(t *testing.T) {
 }
 
 func TestGetContainer(t *testing.T) {
-	h := newTestServer(shopNode)
+	h := newTestServer(t, shopNode)
 	code, body := get(t, h, "/api/containers/w1")
 	if code != http.StatusOK || body["health"] != "degraded" || body["exitCode"] != float64(1) || body["app"] != "shop" {
 		t.Errorf("GET w1 = %d %v, want degraded worker with exit 1", code, body)
@@ -110,7 +110,7 @@ func TestGetContainer(t *testing.T) {
 
 func TestDockerFailureHidesDetails(t *testing.T) {
 	// Docker errors can contain socket paths; the browser gets a safe message.
-	h := newTestServer(&fakeNode{err: errors.New("dial unix /var/run/docker.sock: permission denied")})
+	h := newTestServer(t, &fakeNode{err: errors.New("dial unix /var/run/docker.sock: permission denied")})
 	for _, path := range []string{"/api/apps", "/api/apps/shop", "/api/containers", "/api/containers/w1"} {
 		code, body := get(t, h, path)
 		if code != http.StatusBadGateway || body["error"] != "docker request failed" {

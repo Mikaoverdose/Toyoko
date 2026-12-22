@@ -9,10 +9,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"toyoko/internal/api"
 	"toyoko/internal/node"
+	"toyoko/internal/projects"
+	"toyoko/internal/store"
 )
 
 // fakeNode stands in for Docker so handlers can be tested without a daemon.
@@ -118,8 +122,31 @@ func (f *fakeNode) Container(_ context.Context, id string) (node.ContainerDetail
 	return d, nil
 }
 
-func newTestServer(node *fakeNode) http.Handler {
-	return api.New(node, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+func (f *fakeNode) Compose(_ context.Context, p node.ComposeProject, out io.Writer, args ...string) error {
+	fmt.Fprintf(out, "compose %s %s\n", p.Name, strings.Join(args, " "))
+	return nil
+}
+
+func (f *fakeNode) ComposeOrigin(context.Context, string) (node.ComposeOrigin, error) {
+	return node.ComposeOrigin{}, node.ErrNotFound
+}
+
+// newTestServer returns the API on a fake node, with its own empty store.
+func newTestServer(t *testing.T, n *fakeNode) http.Handler {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	dir := t.TempDir()
+	db, err := store.Open(t.Context(), filepath.Join(dir, "toyoko.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	manager, err := projects.New(t.Context(), db, n, filepath.Join(dir, "projects"), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(manager.Close)
+	return api.New(n, manager, log).Handler()
 }
 
 func get(t *testing.T, h http.Handler, path string) (int, map[string]any) {
@@ -150,7 +177,7 @@ func TestHealth(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status, body := get(t, newTestServer(&tt.node), "/api/health")
+			status, body := get(t, newTestServer(t, &tt.node), "/api/health")
 			if status != tt.wantStatus {
 				t.Errorf("status = %d, want %d", status, tt.wantStatus)
 			}

@@ -6,10 +6,12 @@ package apps
 import (
 	"fmt"
 	"net"
+	"slices"
 	"sort"
 	"time"
 
 	"toyoko/internal/node"
+	"toyoko/internal/store"
 )
 
 // Health is the UI's health of a container, service or app.
@@ -50,6 +52,32 @@ type Application struct {
 	LastSync string    `json:"lastSync"`
 	Method   string    `json:"method"`
 	Services []Service `json:"services"`
+	// Managed apps can be edited and deployed; Toyoko has their compose file.
+	// Adopted ones were started outside Toyoko and keep their own folder.
+	Managed bool `json:"managed"`
+	Adopted bool `json:"adopted"`
+	// Operation is the one running right now, if any.
+	Operation *Operation `json:"operation"`
+}
+
+// Operation is one compose command Toyoko ran on an app.
+type Operation struct {
+	ID        int64        `json:"id"`
+	App       string       `json:"app"`
+	Action    string       `json:"action"`
+	Status    store.Status `json:"status"`
+	StartedAt string       `json:"startedAt"`
+	// FinishedAt is empty while the operation runs.
+	FinishedAt string `json:"finishedAt"`
+}
+
+// NewOperation converts a recorded operation.
+func NewOperation(op store.Operation) Operation {
+	out := Operation{ID: op.ID, App: op.Project, Action: op.Action, Status: op.Status, StartedAt: op.StartedAt.UTC().Format(time.RFC3339)}
+	if !op.FinishedAt.IsZero() {
+		out.FinishedAt = op.FinishedAt.UTC().Format(time.RFC3339)
+	}
+	return out
 }
 
 // ContainerDetail is what the container details drawer shows.
@@ -157,6 +185,26 @@ func Group(containers []node.Container) []Application {
 	}
 	sort.Slice(apps, func(i, j int) bool { return apps[i].Name < apps[j].Name })
 	return apps
+}
+
+// AddManaged marks the apps Toyoko manages, adds the managed ones that have no
+// containers right now, and sets the operation running on each.
+func AddManaged(list []Application, managed []store.Project, running map[string]store.Operation) []Application {
+	for _, p := range managed {
+		i := slices.IndexFunc(list, func(a Application) bool { return a.ID == p.Name })
+		if i < 0 {
+			i = len(list)
+			list = append(list, Application{ID: p.Name, Name: p.Name, Method: "manual", Health: Unknown, Services: []Service{}})
+		}
+		list[i].Managed = true
+		list[i].Adopted = p.Adopted
+		if op, ok := running[p.Name]; ok {
+			op := NewOperation(op)
+			list[i].Operation = &op
+		}
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+	return list
 }
 
 // Detail converts an inspected container for the details drawer.

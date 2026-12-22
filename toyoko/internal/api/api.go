@@ -10,6 +10,7 @@ import (
 	"net/url"
 
 	"toyoko/internal/node"
+	"toyoko/internal/projects"
 )
 
 // Node is the part of a node the API needs.
@@ -27,13 +28,14 @@ type Node interface {
 
 // Server serves the HTTP API.
 type Server struct {
-	node Node
-	log  *slog.Logger
+	node     Node
+	projects *projects.Manager
+	log      *slog.Logger
 }
 
-// New returns an API server backed by node.
-func New(node Node, log *slog.Logger) *Server {
-	return &Server{node: node, log: log}
+// New returns an API server backed by node and the projects managed on it.
+func New(node Node, projects *projects.Manager, log *slog.Logger) *Server {
+	return &Server{node: node, projects: projects, log: log}
 }
 
 // Handler returns the API routes.
@@ -41,7 +43,15 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/apps", s.listApps)
+	mux.HandleFunc("POST /api/apps", s.createApp)
 	mux.HandleFunc("GET /api/apps/{id}", s.getApp)
+	mux.HandleFunc("DELETE /api/apps/{id}", s.deleteApp)
+	mux.HandleFunc("GET /api/apps/{id}/compose", s.getCompose)
+	mux.HandleFunc("PUT /api/apps/{id}/compose", s.putCompose)
+	mux.HandleFunc("POST /api/apps/{id}/adopt", s.adoptApp)
+	mux.HandleFunc("POST /api/apps/{id}/{action}", s.appAction)
+	mux.HandleFunc("GET /api/operations", s.listOperations)
+	mux.HandleFunc("GET /api/operations/{id}/output", s.operationStream)
 	mux.HandleFunc("GET /api/containers", s.listContainers)
 	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
 	mux.HandleFunc("POST /api/containers/{id}/{action}", s.containerAction)

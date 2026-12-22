@@ -15,6 +15,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 
 	"toyoko/internal/node"
+	"toyoko/internal/projects"
 )
 
 const (
@@ -71,6 +72,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, name string, run
 // socket is open, so the close reason carries a safe message instead.
 func (s *Server) closeStream(conn *websocket.Conn, name string, err error) {
 	code, reason := websocket.StatusInternalError, "docker request failed"
+	var problem *projects.Error
 	switch {
 	case err == nil:
 		code, reason = websocket.StatusNormalClosure, ""
@@ -78,6 +80,8 @@ func (s *Server) closeStream(conn *websocket.Conn, name string, err error) {
 		reason = "container not found"
 	case errors.Is(err, node.ErrConflict):
 		reason = "container is not running"
+	case errors.As(err, &problem):
+		reason = problem.Message
 	default:
 		s.log.Error(name+" stream", slog.Any("err", err))
 	}

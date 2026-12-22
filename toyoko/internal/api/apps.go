@@ -5,10 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 
 	"toyoko/internal/apps"
 	"toyoko/internal/node"
+	"toyoko/internal/store"
 )
 
 // validID matches compose project names and Docker container IDs or names.
@@ -16,12 +18,28 @@ import (
 var validID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$`)
 
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request) {
-	containers, err := s.node.Containers(r.Context(), "")
+	if list, ok := s.apps(w, r, ""); ok {
+		writeJSON(w, http.StatusOK, list)
+	}
+}
+
+// apps returns every app, or only the one named project. An app exists while
+// it has containers or Toyoko manages it. On failure it answers the request.
+func (s *Server) apps(w http.ResponseWriter, r *http.Request, project string) ([]apps.Application, bool) {
+	containers, err := s.node.Containers(r.Context(), project)
 	if err != nil {
 		s.dockerError(w, "list apps", err)
-		return
+		return nil, false
 	}
-	writeJSON(w, http.StatusOK, apps.Group(containers))
+	managed, err := s.projects.List(r.Context())
+	if err != nil {
+		s.projectError(w, "list apps", err)
+		return nil, false
+	}
+	if project != "" {
+		managed = slices.DeleteFunc(managed, func(p store.Project) bool { return p.Name != project })
+	}
+	return apps.AddManaged(apps.Group(containers), managed, s.projects.Running()), true
 }
 
 func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
@@ -30,13 +48,10 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "app not found")
 		return
 	}
-	containers, err := s.node.Containers(r.Context(), id)
-	if err != nil {
-		s.dockerError(w, "get app", err)
+	found, ok := s.apps(w, r, id)
+	if !ok {
 		return
 	}
-	// Until apps are registered from Git, an app exists while it has containers.
-	found := apps.Group(containers)
 	if len(found) != 1 || found[0].ID != id {
 		writeError(w, http.StatusNotFound, "app not found")
 		return

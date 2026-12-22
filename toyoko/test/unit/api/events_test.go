@@ -26,7 +26,7 @@ func dialEvents(t *testing.T, ctx context.Context, n *fakeNode) *websocket.Conn 
 
 func dial(t *testing.T, ctx context.Context, n *fakeNode, path string) *websocket.Conn {
 	t.Helper()
-	srv := httptest.NewServer(newTestServer(n))
+	srv := httptest.NewServer(newTestServer(t, n))
 	t.Cleanup(srv.Close)
 	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+path, nil)
 	if err != nil {
@@ -92,7 +92,7 @@ func TestEventsCrossOriginRefused(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	n := newEventsNode()
-	srv := httptest.NewServer(newTestServer(n))
+	srv := httptest.NewServer(newTestServer(t, n))
 	defer srv.Close()
 	_, res, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/api/events", &websocket.DialOptions{
 		HTTPHeader: map[string][]string{"Origin": {"https://evil.example"}},
