@@ -21,9 +21,14 @@ func newEventsNode() *fakeNode {
 
 func dialEvents(t *testing.T, ctx context.Context, n *fakeNode) *websocket.Conn {
 	t.Helper()
+	return dial(t, ctx, n, "/api/events")
+}
+
+func dial(t *testing.T, ctx context.Context, n *fakeNode, path string) *websocket.Conn {
+	t.Helper()
 	srv := httptest.NewServer(newTestServer(n))
 	t.Cleanup(srv.Close)
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/api/events", nil)
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+path, nil)
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}

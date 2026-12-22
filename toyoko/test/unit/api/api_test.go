@@ -32,19 +32,50 @@ type fakeNode struct {
 	// eventsDone is closed when Events returns, so tests can check the
 	// Docker subscription ends with the socket.
 	eventsDone chan struct{}
+	// logs and stats feed Logs and Stats the same way; streamDone is closed
+	// when either returns. tail is the tail Logs was asked for.
+	logs       chan node.LogLine
+	stats      chan node.Stats
+	streamErr  error
+	streamDone chan struct{}
+	tail       int
+	// terminal is returned by Exec, which records its arguments in calls.
+	terminal node.Terminal
+}
+
+func (f *fakeNode) Logs(ctx context.Context, _ string, tail int, fn func(node.LogLine) error) error {
+	defer close(f.streamDone)
+	f.tail = tail
+	return feed(ctx, f.logs, f.streamErr, fn)
+}
+
+func (f *fakeNode) Stats(ctx context.Context, _ string, fn func(node.Stats) error) error {
+	defer close(f.streamDone)
+	return feed(ctx, f.stats, f.streamErr, fn)
+}
+
+func (f *fakeNode) Exec(_ context.Context, id, shell string, cols, rows uint) (node.Terminal, error) {
+	f.calls = append(f.calls, fmt.Sprintf("exec %s %s %dx%d", id, shell, cols, rows))
+	return f.terminal, f.actionErr
 }
 
 func (f *fakeNode) Events(ctx context.Context, fn func(node.Event) error) error {
 	defer close(f.eventsDone)
+	return feed(ctx, f.events, f.eventsErr, fn)
+}
+
+// feed passes items to fn until ctx ends or items is closed, which returns
+// endErr, the way the real node's streams behave.
+func feed[T any](ctx context.Context, items <-chan T, endErr error, fn func(T) error) error {
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case e, ok := <-f.events:
+		case item, ok := <-items:
 			if !ok {
-				return f.eventsErr
+				return endErr
 			}
-			if err := fn(e); err != nil {
+			if err := fn(item); err != nil {
 				return err
 			}
 		}

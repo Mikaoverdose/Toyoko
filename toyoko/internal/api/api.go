@@ -20,6 +20,9 @@ type Node interface {
 	ContainerAction(ctx context.Context, id, action string) error
 	RemoveContainer(ctx context.Context, id string, force, volumes bool) error
 	Events(ctx context.Context, fn func(node.Event) error) error
+	Logs(ctx context.Context, id string, tail int, fn func(node.LogLine) error) error
+	Stats(ctx context.Context, id string, fn func(node.Stats) error) error
+	Exec(ctx context.Context, id, shell string, cols, rows uint) (node.Terminal, error)
 }
 
 // Server serves the HTTP API.
@@ -43,6 +46,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
 	mux.HandleFunc("POST /api/containers/{id}/{action}", s.containerAction)
 	mux.HandleFunc("DELETE /api/containers/{id}", s.removeContainer)
+	mux.HandleFunc("GET /api/containers/{id}/logs", s.containerLogs)
+	mux.HandleFunc("GET /api/containers/{id}/stats", s.containerStats)
+	mux.HandleFunc("GET /api/containers/{id}/terminal", s.containerTerminal)
 	mux.HandleFunc("GET /api/events", s.events)
 	return sameOrigin(mux)
 }
