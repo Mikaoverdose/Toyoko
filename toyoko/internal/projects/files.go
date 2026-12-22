@@ -77,7 +77,11 @@ func validate(ctx context.Context, name, dir, file, compose, env string) error {
 		o.SkipResolveEnvironment = true
 	})
 	if err != nil {
-		return &Error{ErrInvalid, fmt.Sprintf("compose file is not valid: %v", err)}
+		// The editor's user knows which file it is, and "false schema" is how
+		// the validator says that a key doesn't exist.
+		reason := strings.ReplaceAll(err.Error(), "validating "+file+": ", "")
+		reason = strings.ReplaceAll(reason, "false schema", "is not a known setting")
+		return &Error{ErrInvalid, "compose file is not valid: " + reason}
 	}
 	if len(project.Services) == 0 {
 		return &Error{ErrInvalid, "compose file has no services"}

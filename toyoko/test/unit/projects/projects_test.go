@@ -146,6 +146,14 @@ func TestCreateRefusesBadInput(t *testing.T) {
 	}
 }
 
+func TestValidationMessageIsReadable(t *testing.T) {
+	f := setup(t, &fakeNode{})
+	err := f.Create(t.Context(), "a", "services:\n  web:\n    imagee: x\n", "")
+	if want := "compose file is not valid: services.web.imagee is not a known setting"; err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}
+
 func TestFilesArePrivate(t *testing.T) {
 	// .env files hold passwords; other users of the machine must not read them.
 	f := setup(t, &fakeNode{})
