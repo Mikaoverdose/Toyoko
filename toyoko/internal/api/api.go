@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 
@@ -73,17 +74,25 @@ func writeError(w http.ResponseWriter, status int, message string) {
 // when they come from another site's page. Without it, any page open in the
 // browser could stop or remove containers on this loopback server.
 // Requests with no Origin header (curl, same-origin GETs) pass.
+//
+// The host must also be localhost or an IP address: a site can point its own
+// domain at 127.0.0.1 (DNS rebinding), and then its Origin and Host match.
+// Domain names can be allowed once there is a login.
 func sameOrigin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		safe := r.Method == http.MethodGet || r.Method == http.MethodHead
 		upgrade := r.Header.Get("Upgrade") != ""
 		if origin := r.Header.Get("Origin"); origin != "" && (!safe || upgrade) {
 			u, err := url.Parse(origin)
-			if err != nil || u.Host != r.Host {
+			if err != nil || u.Host != r.Host || !localName(u.Hostname()) {
 				writeError(w, http.StatusForbidden, "cross-origin request refused")
 				return
 			}
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func localName(host string) bool {
+	return host == "localhost" || net.ParseIP(host) != nil
 }

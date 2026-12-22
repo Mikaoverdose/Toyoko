@@ -13,7 +13,12 @@ import (
 func do(h http.Handler, method, path string, header map[string]string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(method, path, nil)
+	req.Host = "127.0.0.1:8080"
 	for k, v := range header {
+		if k == "Host" {
+			req.Host = v
+			continue
+		}
 		req.Header.Set(k, v)
 	}
 	h.ServeHTTP(rec, req)
@@ -78,8 +83,11 @@ func TestCrossOriginActionsRefused(t *testing.T) {
 		want   int
 	}{
 		{"other site POST", "POST", map[string]string{"Origin": "https://evil.example"}, 403},
-		{"other port POST", "POST", map[string]string{"Origin": "http://example.com:9999"}, 403},
-		{"same origin POST", "POST", map[string]string{"Origin": "http://example.com"}, 204},
+		{"other port POST", "POST", map[string]string{"Origin": "http://127.0.0.1:9999"}, 403},
+		{"same origin POST", "POST", map[string]string{"Origin": "http://127.0.0.1:8080"}, 204},
+		{"localhost POST", "POST", map[string]string{"Origin": "http://localhost:5173", "Host": "localhost:5173"}, 204},
+		{"rebound domain POST", "POST", map[string]string{"Origin": "http://evil.example:8080", "Host": "evil.example:8080"}, 403},
+		{"rebound domain WebSocket", "GET", map[string]string{"Origin": "http://evil.example:8080", "Host": "evil.example:8080", "Upgrade": "websocket"}, 403},
 		{"no Origin (curl)", "POST", nil, 204},
 		{"other site DELETE", "DELETE", map[string]string{"Origin": "https://evil.example"}, 403},
 		{"other site WebSocket", "GET", map[string]string{"Origin": "https://evil.example", "Upgrade": "websocket"}, 403},
@@ -92,7 +100,6 @@ func TestCrossOriginActionsRefused(t *testing.T) {
 			if tt.method == "POST" {
 				path += "/stop"
 			}
-			// httptest requests have Host example.com.
 			rec := do(newTestServer(n), tt.method, path, tt.header)
 			if rec.Code != tt.want {
 				t.Errorf("code = %d (%s), want %d", rec.Code, rec.Body.String(), tt.want)
