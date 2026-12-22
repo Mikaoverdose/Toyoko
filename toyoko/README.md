@@ -10,4 +10,5 @@ Shared code lives in `internal/` (`node` is the Docker side that moves behind th
 ```bash
 go run ./toyoko/toyoko-server           # listens on 127.0.0.1:8080 (TOYOKO_ADDR to change)
 gofmt -l . && go vet ./... && go test ./...
+go test -tags integration ./test/integration  # needs Docker and the redis:alpine image
 ```

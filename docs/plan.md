@@ -6,8 +6,8 @@ Goal: Toyoko is a **Docker management UI for Compose-based servers**, in the sam
 
 ## Where we are (2026-12-04)
 
-- **Web:** the "sticker desk" UI exists (Applications, Containers, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Applications, Containers, App detail, Repositories and the container drawer read from the API and refresh from Docker events; the drawer has start / stop / restart / kill / pause / remove. Logs show "not available yet"; Stats still shows sample numbers. Zustand, xterm and uPlot are installed but not used yet.
-- **Toyoko server:** `toyoko/toyoko/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}`, `/api/containers`, `/api/containers/{id}`, container actions and remove, and the `/api/events` WebSocket from the local Docker (Phases 0–2 done). Mutating requests and WebSocket upgrades from another origin are refused until login lands.
+- **Web:** the "sticker desk" UI exists (Applications, Containers, App detail with resource map / list / container drawer, Sync dialog, New app dialog, Repositories, Settings, themes, mascot). Applications, Containers, App detail, Repositories and the container drawer read from the API and refresh from Docker events; the drawer has start / stop / restart / kill / pause / remove. The drawer also has live logs, stats and a terminal. Zustand is installed but not used yet.
+- **Toyoko server:** `toyoko/toyoko/toyoko-server` serves `/api/health`, `/api/apps`, `/api/apps/{id}`, `/api/containers`, `/api/containers/{id}`, container actions and remove, and WebSockets for events, logs, stats and the terminal from the local Docker (Phases 0–3 done). Mutating requests and WebSocket upgrades from another origin, or through a domain name, are refused until login lands.
 - **Toyoko agent:** `toyoko/toyoko/toyoko-agent` is a stub until Phase 8.
 - **Data model:** `web/src/types/app.types.ts`. An "application" is a compose project (`com.docker.compose.project` label).
 
@@ -81,7 +81,7 @@ Feature checklist, based on what Portainer CE and Arcane offer for a single Dock
 
 **Done when:** stopping a container from the UI flips it to degraded within ~2 s without polling; removing a running container asks first; handler tests cover the allowlist and 404s; tests run with `-race`.
 
-### Phase 3 — Logs, stats and terminal
+### Phase 3 — Logs, stats and terminal ✅
 
 - Logs: streamed over WebSocket with follow, tail size and timestamps; `stdcopy` demux for non-TTY; search and download in the drawer.
 - Stats: CPU %, memory, network I/O sparklines with uPlot (ring buffer outside React).
