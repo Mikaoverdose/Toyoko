@@ -41,6 +41,24 @@ export type ContainerSummary = {
   created: string
 }
 
+export type LogLine = {
+  stream: 'stdout' | 'stderr'
+  // RFC 3339, empty when Docker sent none.
+  time: string
+  text: string
+}
+
+// Time is in ms, cpu in percent of one core, memory in bytes, network in
+// bytes per second.
+export type StatsSample = {
+  time: number
+  cpu: number
+  memory: number
+  memoryLimit: number
+  networkRx: number
+  networkTx: number
+}
+
 export type Service = {
   name: string
   image: string

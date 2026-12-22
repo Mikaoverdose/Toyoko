@@ -1,15 +1,20 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { useQuery } from '@tanstack/react-query'
 import { Box, X } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { containerQueries } from '../../../api/queries'
 import { appLink } from '../../../routes/paths'
+import PanelBoundary from '../../../components/common/PanelBoundary'
 import QueryState from '../../../components/common/QueryState'
 import StatusChip from '../../../components/common/StatusChip'
 import type { Container } from '../../../types/app.types'
 import ContainerActions from './ContainerActions'
+import LogsPane from './LogsPane'
 
-const logTabs = ['Summary', 'Logs', 'Events', 'Stats', 'Inspect'] as const
+const StatsPane = lazy(() => import('./StatsPane'))
+const TerminalPane = lazy(() => import('./TerminalPane'))
+
+const tabs = ['Summary', 'Logs', 'Terminal', 'Stats', 'Events', 'Inspect'] as const
 
 // Docker reports never-set times as the zero time.
 function formatTime(value: string | undefined) {
@@ -50,7 +55,7 @@ export default function ContainerDetails({ container, onClose }: {
       </dl>
       <Tabs.Root value={view} onValueChange={setView} className="tab-stack">
         <Tabs.List className="tab-list tab-list-small" aria-label="Container views">
-          {logTabs.map((tab) => <Tabs.Trigger className="tab-button" key={tab} value={tab}>{tab}</Tabs.Trigger>)}
+          {tabs.map((tab) => <Tabs.Trigger className="tab-button" key={tab} value={tab}>{tab}</Tabs.Trigger>)}
         </Tabs.List>
         <Tabs.Content value="Summary" className="detail-pane">
           {detail ? (detail.app
@@ -58,8 +63,19 @@ export default function ContainerDetails({ container, onClose }: {
             : <p>{container.name} is {state}. It is a standalone container, not part of a compose app.</p>)
             : <QueryState label="container details" error={error} onRetry={() => void refetch()} />}
         </Tabs.Content>
-        <Tabs.Content value="Logs" className="detail-pane">
-          <p className="muted">Logs are not available yet.</p>
+        {/* Panes stream only while their tab is open. The start time in the key
+            starts a new stream when the container is started again. */}
+        <Tabs.Content value="Logs">
+          <LogsPane key={detail?.startedAt} id={container.id} name={container.name} />
+        </Tabs.Content>
+        <Tabs.Content value="Terminal">
+          {state === 'running' ? (
+            <PanelBoundary message="The terminal could not load.">
+              <Suspense fallback={<p className="detail-pane" role="status">Loading the terminal…</p>}>
+                <TerminalPane key={detail?.startedAt} id={container.id} name={container.name} />
+              </Suspense>
+            </PanelBoundary>
+          ) : <p className="detail-pane muted">Start the container to open a terminal.</p>}
         </Tabs.Content>
         <Tabs.Content value="Events" className="detail-pane">
           <ul className="activity-list">
@@ -69,10 +85,13 @@ export default function ContainerDetails({ container, onClose }: {
           </ul>
         </Tabs.Content>
         <Tabs.Content value="Stats" className="detail-pane">
-          <dl className="facts detail-facts">
-            <div><dt>CPU (sample)</dt><dd>{failing ? '—' : '1.2%'}</dd></div>
-            <div><dt>Memory (sample)</dt><dd>{failing ? '—' : '42 MiB'}</dd></div>
-          </dl>
+          {state === 'running' ? (
+            <PanelBoundary message="The charts could not load.">
+              <Suspense fallback={<p role="status">Loading the charts…</p>}>
+                <StatsPane key={detail?.startedAt} id={container.id} />
+              </Suspense>
+            </PanelBoundary>
+          ) : <p className="muted">Start the container to see its stats.</p>}
         </Tabs.Content>
         <Tabs.Content value="Inspect">
           <pre className="code-box inspect">{JSON.stringify(detail ?? { name: container.name, status: container.status }, null, 2)}</pre>

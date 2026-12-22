@@ -562,7 +562,7 @@ h2 { font-size: 1.05rem; }
 }
 
 .detail-pane .activity-list li { padding-inline: 0; }
-.log-pane:not([hidden]) { display: grid; gap: 10px; }
+.log-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 .log-toolbar {
   display: flex;
@@ -583,6 +583,29 @@ h2 { font-size: 1.05rem; }
 .log-toolbar input { flex: 1; }
 .log-toolbar .button { padding-inline: 12px; }
 .follow-dot { background: var(--color-ink); }
+
+.pane-option { display: flex; min-height: 44px; align-items: center; gap: 6px; font-weight: 700; }
+.pane-option select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 3px solid var(--color-tint-2);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-dark);
+}
+.pane-option input[type='checkbox'] { flex: none; width: 20px; min-height: 20px; accent-color: var(--color-accent); }
+.pane-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.terminal-box { height: 330px; }
+.terminal-box > div { height: 100%; overflow: hidden; }
+
+.stats-pane { display: grid; gap: 12px; }
+.stats-pane section { min-width: 0; }
+.stats-pane h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; color: var(--color-muted); font-size: .8125rem; }
+.stats-pane h3 strong { color: var(--color-dark); }
+.stats-pane .line-in, .stats-pane .line-out { text-decoration: underline 3px; text-underline-offset: 4px; }
+.stats-pane .line-in { text-decoration-color: var(--color-accent); }
+.stats-pane .line-out { text-decoration-color: var(--color-deep); }
 
 .code-box {
   padding: 12px;
