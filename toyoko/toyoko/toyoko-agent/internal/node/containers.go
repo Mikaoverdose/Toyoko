@@ -100,10 +100,27 @@ func (d *Docker) Containers(ctx context.Context, project string) ([]Container, e
 		}
 		if c.Health != nil {
 			item.Health = string(c.Health.Status)
+		} else {
+			item.Health = statusHealth(c.Status)
 		}
 		containers = append(containers, item)
 	}
 	return containers, nil
+}
+
+// statusHealth finds the health in a status like "Up 2 hours (unhealthy)":
+// Docker before version 29 has it nowhere else in the container list.
+func statusHealth(status string) string {
+	switch {
+	case strings.HasSuffix(status, "(unhealthy)"):
+		return "unhealthy"
+	case strings.HasSuffix(status, "(healthy)"):
+		return "healthy"
+	case strings.HasSuffix(status, "(health: starting)"):
+		return "starting"
+	default:
+		return ""
+	}
 }
 
 // Container inspects one container by ID or name.
