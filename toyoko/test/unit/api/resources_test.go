@@ -64,6 +64,10 @@ func (f *fakeNode) RemoveNetwork(_ context.Context, id string) error {
 	return f.call("remove network %s", id)
 }
 
+func (f *fakeNode) Host(context.Context) (node.Host, error) { return node.Host{Name: "vps"}, f.err }
+
+func (f *fakeNode) Disk(context.Context) (node.Disk, error) { return node.Disk{}, f.err }
+
 func TestResourceActions(t *testing.T) {
 	id := "sha256:" + strings.Repeat("a", 64)
 	conflict := fmt.Errorf("x: %w", node.ErrConflict)

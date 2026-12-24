@@ -117,3 +117,12 @@ func TestNetworksAgainstDocker(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestHostAgainstDocker(t *testing.T) {
+	t.Parallel()
+	d, ctx := newNode(t), context.Background()
+	host, err := d.Host(ctx)
+	if err != nil || host.CPUs == 0 || host.Memory == 0 || host.DockerVersion == "" {
+		t.Errorf("host = %+v, %v", host, err)
+	}
+}

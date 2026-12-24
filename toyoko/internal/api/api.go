@@ -36,6 +36,8 @@ type Node interface {
 	Networks(ctx context.Context) ([]node.Network, error)
 	CreateNetwork(ctx context.Context, name string, internal bool) error
 	RemoveNetwork(ctx context.Context, id string) error
+	Host(ctx context.Context) (node.Host, error)
+	Disk(ctx context.Context) (node.Disk, error)
 }
 
 // Server serves the HTTP API.
@@ -72,6 +74,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/containers/{id}/stats", s.containerStats)
 	mux.HandleFunc("GET /api/containers/{id}/terminal", s.containerTerminal)
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("GET /api/host", s.host)
+	mux.HandleFunc("GET /api/host/disk", s.disk)
 	mux.HandleFunc("GET /api/images", s.listImages)
 	mux.HandleFunc("GET /api/images/pull", s.pullImage)
 	mux.HandleFunc("POST /api/images/prune", s.pruneImages)
