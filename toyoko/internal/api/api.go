@@ -12,6 +12,7 @@ import (
 
 	"toyoko/internal/node"
 	"toyoko/internal/projects"
+	"toyoko/internal/updates"
 )
 
 // Node is the part of a node the API needs.
@@ -46,12 +47,13 @@ type Node interface {
 type Server struct {
 	node     Node
 	projects *projects.Manager
+	updates  *updates.Checker
 	log      *slog.Logger
 }
 
 // New returns an API server backed by node and the projects managed on it.
-func New(node Node, projects *projects.Manager, log *slog.Logger) *Server {
-	return &Server{node: node, projects: projects, log: log}
+func New(node Node, projects *projects.Manager, updates *updates.Checker, log *slog.Logger) *Server {
+	return &Server{node: node, projects: projects, updates: updates, log: log}
 }
 
 // Handler returns the API routes.

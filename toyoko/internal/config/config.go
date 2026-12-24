@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Config holds the server's settings.
@@ -15,6 +16,9 @@ type Config struct {
 	// DataDir holds the database and the compose projects made in the UI. It
 	// is absolute, because compose and bind mounts need stable paths.
 	DataDir string
+	// UpdateInterval is how often registries are asked for newer images; 0
+	// means never. Docker Hub limits how often anyone may ask.
+	UpdateInterval time.Duration
 }
 
 // Load reads the config from environment variables.
@@ -30,6 +34,9 @@ func Load() (Config, error) {
 	var err error
 	if cfg.DataDir, err = filepath.Abs(cfg.DataDir); err != nil {
 		return Config{}, fmt.Errorf("data directory: %w", err)
+	}
+	if cfg.UpdateInterval, err = time.ParseDuration(getenv("TOYOKO_UPDATE_INTERVAL", "6h")); err != nil || cfg.UpdateInterval < 0 {
+		return Config{}, fmt.Errorf("TOYOKO_UPDATE_INTERVAL must be a duration like 6h, or 0 to turn update checks off")
 	}
 	return cfg, nil
 }

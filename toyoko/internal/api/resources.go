@@ -25,7 +25,16 @@ func (s *Server) listImages(w http.ResponseWriter, r *http.Request) {
 		s.dockerError(w, "list images", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, images)
+	type image struct {
+		node.Image
+		// Update means that the registry has a newer version of a tag.
+		Update bool `json:"update"`
+	}
+	out := make([]image, 0, len(images))
+	for _, i := range images {
+		out = append(out, image{Image: i, Update: s.updates.Available(i)})
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // pullImage pulls ?ref= and streams the progress. Closing the socket cancels

@@ -18,9 +18,10 @@ func busy(op *liveOperation) error {
 	return &Error{ErrConflict, fmt.Sprintf("another operation (%s) is still running on this app", op.op.Action)}
 }
 
-// start records an operation and runs compose in the background, one at a
-// time per project. after runs when compose succeeded.
-func (m *Manager) start(ctx context.Context, p store.Project, action string, args []string, after func(context.Context) error) (store.Operation, error) {
+// start records an operation and runs its compose commands in the background,
+// one operation at a time per project. The first command that fails ends it;
+// after runs when all succeeded.
+func (m *Manager) start(ctx context.Context, p store.Project, action string, commands [][]string, after func(context.Context) error) (store.Operation, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.ctx.Err() != nil {
@@ -35,18 +36,23 @@ func (m *Manager) start(ctx context.Context, p store.Project, action string, arg
 	}
 	live := &liveOperation{op: op, changed: make(chan struct{})}
 	m.running[p.Name] = live
-	m.wg.Go(func() { m.run(p, live, args, after) })
+	m.wg.Go(func() { m.run(p, live, commands, after) })
 	return op, nil
 }
 
-func (m *Manager) run(p store.Project, live *liveOperation, args []string, after func(context.Context) error) {
+func (m *Manager) run(p store.Project, live *liveOperation, commands [][]string, after func(context.Context) error) {
 	ctx, cancel := context.WithTimeout(m.ctx, operationTimeout)
 	defer cancel()
 	op := live.op
 	log := m.log.With(slog.String("app", p.Name), slog.String("action", op.Action), slog.Int64("operation", op.ID))
 	log.Info("operation started")
 
-	err := m.node.Compose(ctx, node.ComposeProject{Name: p.Name, Dir: p.Dir, File: p.File}, live, args...)
+	var err error
+	for _, args := range commands {
+		if err = m.node.Compose(ctx, node.ComposeProject{Name: p.Name, Dir: p.Dir, File: p.File}, live, args...); err != nil {
+			break
+		}
+	}
 	// From here on the result is recorded even while shutting down.
 	record := context.WithoutCancel(ctx)
 	if err == nil && after != nil {

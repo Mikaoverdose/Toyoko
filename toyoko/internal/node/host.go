@@ -94,3 +94,12 @@ func (d *Docker) RecentEvents(ctx context.Context, since time.Time, limit int) (
 	slices.Reverse(recent)
 	return recent[:min(len(recent), limit)], nil
 }
+
+// RegistryDigest asks an image's registry which digest its tag has now.
+func (d *Docker) RegistryDigest(ctx context.Context, ref string) (string, error) {
+	res, err := d.client.DistributionInspect(ctx, ref, client.DistributionInspectOptions{})
+	if err != nil {
+		return "", fmt.Errorf("look up %s: %w", ref, err)
+	}
+	return res.Descriptor.Digest.String(), nil
+}

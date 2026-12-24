@@ -27,7 +27,10 @@ type Container struct {
 	Name    string
 	Project string
 	Service string
+	// Image is the name the container was made from, or an ID when that name
+	// now belongs to another image.
 	Image   string
+	ImageID string
 	// State is Docker's state: created, running, paused, restarting,
 	// removing, exited or dead.
 	State string
@@ -80,6 +83,7 @@ func (d *Docker) Containers(ctx context.Context, project string) ([]Container, e
 			Project: c.Labels[ProjectLabel],
 			Service: c.Labels[ServiceLabel],
 			Image:   c.Image,
+			ImageID: c.ImageID,
 			State:   string(c.State),
 			Status:  c.Status,
 			Created: c.Created,

@@ -37,6 +37,8 @@ type Service struct {
 	Name       string      `json:"name"`
 	Image      string      `json:"image"`
 	Containers []Container `json:"containers"`
+	// Update means that pulling and deploying again gives it a newer image.
+	Update bool `json:"update"`
 }
 
 // Application is one compose project. The Git fields (path, branch,
@@ -56,6 +58,8 @@ type Application struct {
 	// Adopted ones were started outside Toyoko and keep their own folder.
 	Managed bool `json:"managed"`
 	Adopted bool `json:"adopted"`
+	// Update is set when any service has one.
+	Update bool `json:"update"`
 	// Operation is the one running right now, if any.
 	Operation *Operation `json:"operation"`
 }
@@ -205,6 +209,18 @@ func AddManaged(list []Application, managed []store.Project, running map[string]
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 	return list
+}
+
+// MarkUpdates flags the services, and their apps, that have an outdated
+// container. outdated holds container IDs.
+func MarkUpdates(list []Application, outdated map[string]bool) {
+	for i := range list {
+		for j := range list[i].Services {
+			service := &list[i].Services[j]
+			service.Update = slices.ContainsFunc(service.Containers, func(c Container) bool { return outdated[c.ID] })
+			list[i].Update = list[i].Update || service.Update
+		}
+	}
 }
 
 // Detail converts an inspected container for the details drawer.

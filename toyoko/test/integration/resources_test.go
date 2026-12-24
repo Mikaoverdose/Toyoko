@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,5 +145,9 @@ func TestHostAgainstDocker(t *testing.T) {
 	}
 	if !slices.Equal(actions, []string{"destroy", "create"}) {
 		t.Errorf("actions = %v, want destroy, then create", actions)
+	}
+	digest, err := d.RegistryDigest(ctx, "redis:alpine")
+	if err != nil || !strings.HasPrefix(digest, "sha256:") {
+		t.Errorf("digest = %q, %v", digest, err)
 	}
 }

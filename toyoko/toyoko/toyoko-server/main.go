@@ -16,6 +16,7 @@ import (
 	"toyoko/internal/node"
 	"toyoko/internal/projects"
 	"toyoko/internal/store"
+	"toyoko/internal/updates"
 )
 
 func main() {
@@ -54,10 +55,14 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer manager.Close()
+	checker := updates.New(docker, log)
+	if cfg.UpdateInterval > 0 {
+		go checker.Run(ctx, cfg.UpdateInterval)
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(docker, manager, log).Handler(),
+		Handler:           api.New(docker, manager, checker, log).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,

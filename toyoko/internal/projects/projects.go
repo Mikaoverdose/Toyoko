@@ -51,13 +51,21 @@ const operationTimeout = time.Hour
 // folder name.
 var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 
-// actions maps what the API offers to compose commands. Services deleted from
-// the file are removed too, or they would keep running unseen.
-var actions = map[string][]string{
-	"up":      {"up", "--detach", "--remove-orphans"},
-	"down":    {"down", "--remove-orphans"},
-	"restart": {"restart"},
-	"pull":    {"pull", "--ignore-buildable"},
+// Compose commands. Services deleted from the file are removed too, or they
+// would keep running unseen.
+var (
+	up   = []string{"up", "--detach", "--remove-orphans"}
+	down = []string{"down", "--remove-orphans"}
+	pull = []string{"pull", "--ignore-buildable"}
+)
+
+// actions maps what the API offers to the compose commands it runs in turn.
+var actions = map[string][][]string{
+	"up":      {up},
+	"down":    {down},
+	"restart": {{"restart"}},
+	"pull":    {pull},
+	"update":  {pull, up},
 }
 
 // Manager is safe for concurrent use. Close it on shutdown.
@@ -235,9 +243,9 @@ func (m *Manager) Update(ctx context.Context, name string, files Files) error {
 	return writeFiles(p.Dir, p.File, files.Compose, files.Env)
 }
 
-// Start runs up, down, restart or pull on a project in the background.
+// Start runs up, down, restart, pull or update on a project in the background.
 func (m *Manager) Start(ctx context.Context, name, action string) (store.Operation, error) {
-	args, ok := actions[action]
+	commands, ok := actions[action]
 	if !ok {
 		return store.Operation{}, &Error{ErrNotFound, "unknown action"}
 	}
@@ -245,7 +253,7 @@ func (m *Manager) Start(ctx context.Context, name, action string) (store.Operati
 	if err != nil {
 		return store.Operation{}, err
 	}
-	return m.start(ctx, p, action, args, nil)
+	return m.start(ctx, p, action, commands, nil)
 }
 
 // Delete takes a project down and then forgets it. Volumes, and everything
@@ -256,11 +264,11 @@ func (m *Manager) Delete(ctx context.Context, name string, volumes bool) (store.
 	if err != nil {
 		return store.Operation{}, err
 	}
-	args := actions["down"]
+	args := down
 	if volumes {
 		args = append(args[:len(args):len(args)], "--volumes")
 	}
-	return m.start(ctx, p, "delete", args, func(ctx context.Context) error {
+	return m.start(ctx, p, "delete", [][]string{args}, func(ctx context.Context) error {
 		if !p.Adopted {
 			if err := removeFiles(p); err != nil {
 				return err

@@ -430,3 +430,31 @@ func TestAdopt(t *testing.T) {
 		t.Error("deleting an adopted app removed the user's own compose file")
 	}
 }
+
+func TestUpdatePullsBeforeDeploying(t *testing.T) {
+	n := &fakeNode{}
+	f := setup(t, n)
+	f.create(t, "blog")
+	op, err := f.Start(t.Context(), "blog", "update")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if op, output := f.finish(t, op.ID); op.Status != store.Succeeded {
+		t.Fatalf("update = %s: %s", op.Status, output)
+	}
+	if len(n.calls) != 2 || !strings.Contains(n.calls[0], "pull") || !strings.Contains(n.calls[1], "up --detach") {
+		t.Errorf("calls = %q, want pull, then up", n.calls)
+	}
+
+	// When the pull fails there is nothing new to deploy, and recreating
+	// containers would only cause downtime.
+	n.calls = nil
+	n.run = func(context.Context, io.Writer) error { return errors.New("no route to registry") }
+	op, err = f.Start(t.Context(), "blog", "update")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if op, _ := f.finish(t, op.ID); op.Status != store.Failed || len(n.calls) != 1 {
+		t.Errorf("failed update = %s after %q, want failed after the pull", op.Status, n.calls)
+	}
+}

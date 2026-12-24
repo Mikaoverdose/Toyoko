@@ -17,6 +17,7 @@ import (
 	"toyoko/internal/node"
 	"toyoko/internal/projects"
 	"toyoko/internal/store"
+	"toyoko/internal/updates"
 )
 
 // fakeNode stands in for Docker so handlers can be tested without a daemon.
@@ -147,7 +148,7 @@ func newTestServer(t *testing.T, n *fakeNode) http.Handler {
 		t.Fatal(err)
 	}
 	t.Cleanup(manager.Close)
-	return api.New(n, manager, log).Handler()
+	return api.New(n, manager, updates.New(n, log), log).Handler()
 }
 
 func get(t *testing.T, h http.Handler, path string) (int, map[string]any) {

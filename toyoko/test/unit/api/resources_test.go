@@ -65,6 +65,8 @@ func (f *fakeNode) RemoveNetwork(_ context.Context, id string) error {
 	return f.call("remove network %s", id)
 }
 
+func (f *fakeNode) RegistryDigest(context.Context, string) (string, error) { return "", f.err }
+
 func (f *fakeNode) Host(context.Context) (node.Host, error) { return node.Host{Name: "vps"}, f.err }
 
 func (f *fakeNode) Disk(context.Context) (node.Disk, error) { return node.Disk{}, f.err }

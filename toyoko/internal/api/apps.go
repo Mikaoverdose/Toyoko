@@ -39,7 +39,14 @@ func (s *Server) apps(w http.ResponseWriter, r *http.Request, project string) ([
 	if project != "" {
 		managed = slices.DeleteFunc(managed, func(p store.Project) bool { return p.Name != project })
 	}
-	return apps.AddManaged(apps.Group(containers), managed, s.projects.Running()), true
+	images, err := s.node.Images(r.Context())
+	if err != nil {
+		s.dockerError(w, "list apps", err)
+		return nil, false
+	}
+	list := apps.AddManaged(apps.Group(containers), managed, s.projects.Running())
+	apps.MarkUpdates(list, s.updates.Outdated(containers, images))
+	return list, true
 }
 
 func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
