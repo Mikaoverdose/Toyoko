@@ -1,8 +1,14 @@
+// Command toyoko-server serves the web UI and passes its requests on to the
+// agents. It never touches Docker itself.
+//
+//	toyoko-server                  run the server
+//	toyoko-server reset-password   make up a new password, after losing it
 package main
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,23 +17,23 @@ import (
 	"syscall"
 	"time"
 
-	"toyoko/internal/api"
-	"toyoko/internal/config"
-	"toyoko/internal/node"
-	"toyoko/internal/projects"
-	"toyoko/internal/store"
-	"toyoko/internal/updates"
+	"toyoko/toyoko/toyoko-server/internal/api"
+	"toyoko/toyoko/toyoko-server/internal/auth"
+	"toyoko/toyoko/toyoko-server/internal/config"
+	"toyoko/toyoko/toyoko-server/internal/hosts"
+	"toyoko/toyoko/toyoko-server/internal/store"
+	"toyoko/toyoko/toyoko-server/internal/web"
 )
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := run(log); err != nil {
+	if err := run(log, os.Args[1:]); err != nil {
 		log.Error("server stopped", slog.Any("err", err))
 		os.Exit(1)
 	}
 }
 
-func run(log *slog.Logger) error {
+func run(log *slog.Logger, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -35,38 +41,34 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	docker, err := node.NewDocker()
-	if err != nil {
-		return err
-	}
-	defer docker.Close()
-
-	// Compose files and .env files hold secrets, so only this user may look.
-	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
-		return err
-	}
-	db, err := store.Open(ctx, filepath.Join(cfg.DataDir, "toyoko.db"))
+	db, err := store.Open(ctx, filepath.Join(cfg.DataDir, "server.db"))
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	manager, err := projects.New(ctx, db, docker, filepath.Join(cfg.DataDir, "projects"), log)
+	login, err := auth.New(ctx, db, cfg.DataDir, log)
 	if err != nil {
 		return err
 	}
-	defer manager.Close()
-	checker := updates.New(docker, log)
-	if cfg.UpdateInterval > 0 {
-		go checker.Run(ctx, cfg.UpdateInterval)
+	if len(args) > 0 {
+		if len(args) == 1 && args[0] == "reset-password" {
+			return login.Reset(ctx)
+		}
+		return fmt.Errorf("unknown arguments %q; the only command is reset-password", args)
+	}
+	registry := hosts.New(db, log)
+	defer registry.Close()
+	if err := registry.AddLocal(ctx, cfg.LocalTokenFile); err != nil {
+		return err
 	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(docker, manager, checker, log).Handler(),
+		Handler:           api.New(login, registry, cfg.AgentImage, log).Handler(web.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
-		// No WriteTimeout: later routes stream logs and events.
+		// No WriteTimeout: prune and disk usage can take minutes.
 	}
 
 	serveErr := make(chan error, 1)
