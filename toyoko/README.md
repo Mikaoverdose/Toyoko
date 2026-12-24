@@ -17,7 +17,7 @@ The agent finds the server on the same machine by itself. The first password is 
 
 ```bash
 gofmt -l . && go vet ./... && go test -race ./...
-go test -tags integration ./toyoko/toyoko-agent/test/integration  # needs Docker and the redis:alpine image
+go test -tags integration ./test/agent/integration  # needs Docker and the redis:alpine image
 ```
 
 ## Settings

@@ -2,7 +2,7 @@
 
 // Package integration runs against the real Docker Engine:
 //
-//	go test -tags integration ./toyoko/toyoko-agent/test/integration
+//	go test -tags integration ./test/agent/integration
 package integration
 
 import (
