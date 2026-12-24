@@ -10,11 +10,15 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// Event is a container change the UI should react to.
+// Event is a change the UI should react to.
 type Event struct {
-	// Container is the container's ID.
-	Container string
-	// Project is the compose project, empty for standalone containers.
+	// Type is what changed: container, image, volume or network.
+	Type string
+	// ID is the container's or network's ID, or the image's or volume's name.
+	ID string
+	// Name is what the user calls it, empty when Docker does not say.
+	Name string
+	// Project is the compose project, empty when it belongs to none.
 	Project string
 	// Action is Docker's action, e.g. start, die, destroy or
 	// "health_status: unhealthy".
@@ -23,20 +27,27 @@ type Event struct {
 	Time int64
 }
 
-// stateActions are the container events that change what the UI shows. Exec,
-// attach, resize and similar events happen often and change nothing visible.
-var stateActions = map[string]bool{
-	"create": true, "start": true, "restart": true, "stop": true, "die": true,
-	"kill": true, "oom": true, "pause": true, "unpause": true, "destroy": true,
-	"rename": true,
+// visibleActions are the events that change what the UI shows. Exec, attach,
+// mount and similar events happen often and change nothing visible.
+var visibleActions = map[events.Type]map[string]bool{
+	events.ContainerEventType: {
+		"create": true, "start": true, "restart": true, "stop": true, "die": true,
+		"kill": true, "oom": true, "pause": true, "unpause": true, "destroy": true,
+		"rename": true,
+	},
+	events.ImageEventType:   {"pull": true, "tag": true, "untag": true, "delete": true, "import": true, "load": true},
+	events.VolumeEventType:  {"create": true, "destroy": true},
+	events.NetworkEventType: {"create": true, "destroy": true, "connect": true, "disconnect": true},
 }
 
-// Events calls fn for each container state change until ctx ends, Docker
-// fails, or fn returns an error. It returns nil when ctx ends.
+// Events calls fn for each visible change until ctx ends, Docker fails, or fn
+// returns an error. It returns nil when ctx ends.
 func (d *Docker) Events(ctx context.Context, fn func(Event) error) error {
-	res := d.client.Events(ctx, client.EventsListOptions{
-		Filters: make(client.Filters).Add("type", string(events.ContainerEventType)),
-	})
+	filters := make(client.Filters)
+	for kind := range visibleActions {
+		filters.Add("type", string(kind))
+	}
+	res := d.client.Events(ctx, client.EventsListOptions{Filters: filters})
 	for {
 		select {
 		case <-ctx.Done():
@@ -48,14 +59,16 @@ func (d *Docker) Events(ctx context.Context, fn func(Event) error) error {
 			return fmt.Errorf("docker events: %w", err)
 		case m := <-res.Messages:
 			action := string(m.Action)
-			if !stateActions[action] && !strings.HasPrefix(action, "health_status") {
+			if !visibleActions[m.Type][action] && !strings.HasPrefix(action, "health_status") {
 				continue
 			}
 			if err := fn(Event{
-				Container: m.Actor.ID,
-				Project:   m.Actor.Attributes[ProjectLabel],
-				Action:    action,
-				Time:      m.Time,
+				Type:    string(m.Type),
+				ID:      m.Actor.ID,
+				Name:    m.Actor.Attributes["name"],
+				Project: m.Actor.Attributes[ProjectLabel],
+				Action:  action,
+				Time:    m.Time,
 			}); err != nil {
 				return err
 			}

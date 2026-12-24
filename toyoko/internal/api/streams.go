@@ -68,14 +68,22 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, name string, run
 	s.closeStream(conn, name, err)
 }
 
+// streamError is a message for the user about why a stream ended.
+type streamError string
+
+func (e streamError) Error() string { return string(e) }
+
 // closeStream ends a socket. The browser can't see an HTTP status once the
 // socket is open, so the close reason carries a safe message instead.
 func (s *Server) closeStream(conn *websocket.Conn, name string, err error) {
 	code, reason := websocket.StatusInternalError, "docker request failed"
 	var problem *projects.Error
+	var message streamError
 	switch {
 	case err == nil:
 		code, reason = websocket.StatusNormalClosure, ""
+	case errors.As(err, &message):
+		reason = string(message)
 	case errors.Is(err, node.ErrNotFound):
 		reason = "container not found"
 	case errors.Is(err, node.ErrConflict):

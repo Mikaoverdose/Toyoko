@@ -52,12 +52,12 @@ func TestEventsStream(t *testing.T) {
 	n := newEventsNode()
 	conn := dialEvents(t, ctx, n)
 
-	n.events <- node.Event{Container: "w1", Project: "shop", Action: "die", Time: 42}
+	n.events <- node.Event{Type: "container", ID: "w1", Name: "shop-worker-1", Project: "shop", Action: "die", Time: 42}
 	var got api.Event
 	if err := wsjson.Read(ctx, conn, &got); err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	want := api.Event{Type: "container", ID: "w1", App: "shop", Action: "die", Time: 42}
+	want := api.Event{Type: "container", ID: "w1", Name: "shop-worker-1", App: "shop", Action: "die", Time: 42}
 	if got != want {
 		t.Errorf("event = %+v, want %+v", got, want)
 	}

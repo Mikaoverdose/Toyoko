@@ -25,7 +25,8 @@ type fakeNode struct {
 	err        error
 	containers []node.Container
 	details    map[string]node.ContainerDetail
-	// actionErr is returned by ContainerAction and RemoveContainer.
+	images     []node.Image
+	// actionErr is returned by everything that changes something.
 	actionErr error
 	// calls records the actions that reached the node, e.g. "stop w1" or
 	// "remove w1 force=true volumes=false".

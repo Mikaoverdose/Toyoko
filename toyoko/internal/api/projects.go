@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	// maxProjectBody is far above any real compose file and .env.
-	maxProjectBody  = 1 << 20
+	// maxBody is far above any real compose file and .env.
+	maxBody         = 1 << 20
 	operationsLimit = 20
 )
 
@@ -180,11 +180,11 @@ func appID(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, into any) bool {
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxProjectBody)).Decode(into)
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(into)
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooLarge):
-		writeError(w, http.StatusRequestEntityTooLarge, "the files are larger than 1 MiB")
+		writeError(w, http.StatusRequestEntityTooLarge, "the request is larger than 1 MiB")
 	case err != nil:
 		writeError(w, http.StatusBadRequest, "invalid request body")
 	}

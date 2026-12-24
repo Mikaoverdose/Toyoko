@@ -24,6 +24,18 @@ type Node interface {
 	Logs(ctx context.Context, id string, tail int, fn func(node.LogLine) error) error
 	Stats(ctx context.Context, id string, fn func(node.Stats) error) error
 	Exec(ctx context.Context, id, shell string, cols, rows uint) (node.Terminal, error)
+	Images(ctx context.Context) ([]node.Image, error)
+	PullImage(ctx context.Context, ref string, fn func(node.PullProgress) error) error
+	RemoveImage(ctx context.Context, id string, force bool) error
+	PruneImages(ctx context.Context, ids []string) (node.Pruned, error)
+	Volumes(ctx context.Context) ([]node.Volume, error)
+	VolumeSizes(ctx context.Context) (map[string]int64, error)
+	CreateVolume(ctx context.Context, name string) error
+	RemoveVolume(ctx context.Context, name string) error
+	PruneVolumes(ctx context.Context, names []string) (node.Pruned, error)
+	Networks(ctx context.Context) ([]node.Network, error)
+	CreateNetwork(ctx context.Context, name string, internal bool) error
+	RemoveNetwork(ctx context.Context, id string) error
 }
 
 // Server serves the HTTP API.
@@ -60,6 +72,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/containers/{id}/stats", s.containerStats)
 	mux.HandleFunc("GET /api/containers/{id}/terminal", s.containerTerminal)
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("GET /api/images", s.listImages)
+	mux.HandleFunc("GET /api/images/pull", s.pullImage)
+	mux.HandleFunc("POST /api/images/prune", s.pruneImages)
+	mux.HandleFunc("DELETE /api/images/{id}", s.removeImage)
+	mux.HandleFunc("GET /api/volumes", s.listVolumes)
+	mux.HandleFunc("GET /api/volumes/sizes", s.volumeSizes)
+	mux.HandleFunc("POST /api/volumes", s.createVolume)
+	mux.HandleFunc("POST /api/volumes/prune", s.pruneVolumes)
+	mux.HandleFunc("DELETE /api/volumes/{id}", s.removeVolume)
+	mux.HandleFunc("GET /api/networks", s.listNetworks)
+	mux.HandleFunc("POST /api/networks", s.createNetwork)
+	mux.HandleFunc("DELETE /api/networks/{id}", s.removeNetwork)
 	return sameOrigin(mux)
 }
 
