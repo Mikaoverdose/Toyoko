@@ -9,7 +9,7 @@ import StatusChip from '../components/common/StatusChip'
 import UpdateChip from '../components/common/UpdateChip'
 import ActivityList from '../features/applications/components/ActivityList'
 import { useHost } from '../hooks/useHost'
-import { appLink } from '../routes/paths'
+import { appLink, hostLink } from '../routes/paths'
 import { containerCounts, operationLabels, plural, source } from '../utils/format'
 import type { Application } from '../types/app.types'
 
@@ -111,6 +111,7 @@ export default function ApplicationsPage({ query, onClearSearch }: {
           <div className="chips">
             {health.data ? <span className="connection"><span aria-hidden="true" />Connected</span>
               : health.error ? <StatusChip status="degraded" /> : <StatusChip status="unknown" />}
+            <a className="chip" href={hostLink(host, 'dashboard')}>Dashboard</a>
           </div>
           <dl className="facts">
             <div><dt>Docker API</dt><dd><code>{health.data?.docker ?? '—'}</code></dd></div>
