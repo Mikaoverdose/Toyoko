@@ -1,4 +1,4 @@
-import { Boxes, GitBranch, HardDrive, Layers, LayoutGrid, Server, SlidersHorizontal } from 'lucide-react'
+import { Boxes, GitBranch, HardDrive, Layers, LayoutGrid, Network, Server, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useHost } from '../../hooks/useHost'
 import { hostLink } from '../../routes/paths'
@@ -10,6 +10,7 @@ const hostNavigation: { label: string, page: HostPage, icon: LucideIcon }[] = [
   { label: 'Containers', page: 'containers', icon: Boxes },
   { label: 'Images', page: 'images', icon: Layers },
   { label: 'Volumes', page: 'volumes', icon: HardDrive },
+  { label: 'Networks', page: 'networks', icon: Network },
   { label: 'Repositories', page: 'repositories', icon: GitBranch },
 ]
 

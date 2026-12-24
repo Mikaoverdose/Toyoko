@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import ApplicationsPage from '../pages/ApplicationsPage'
 import ContainersPage from '../pages/ContainersPage'
 import ImagesPage from '../pages/ImagesPage'
+import NetworksPage from '../pages/NetworksPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RepositoriesPage from '../pages/RepositoriesPage'
 import VolumesPage from '../pages/VolumesPage'
@@ -28,6 +29,7 @@ export default function AppRoutes({ route, search, onClearSearch }: {
     case 'containers': return <ContainersPage {...list} />
     case 'images': return <ImagesPage {...list} />
     case 'volumes': return <VolumesPage {...list} />
+    case 'networks': return <NetworksPage {...list} />
     case 'repositories': return <RepositoriesPage />
     default: return <NotFoundPage />
   }
