@@ -194,6 +194,9 @@ input::placeholder {
   gap: 18px;
 }
 
+/* Lets a wide table scroll instead of running under the container drawer. */
+.tab-stack > * { min-width: 0; }
+
 .main-panel:focus { outline: none; }
 
 .section-heading, .card-heading, .chips, .details-heading, .detail-title, .detail-actions, .map-toolbar {
