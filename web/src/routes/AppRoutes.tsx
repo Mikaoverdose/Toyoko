@@ -4,6 +4,7 @@ import ContainersPage from '../pages/ContainersPage'
 import ImagesPage from '../pages/ImagesPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RepositoriesPage from '../pages/RepositoriesPage'
+import VolumesPage from '../pages/VolumesPage'
 import type { Route } from './paths'
 
 const AppDetailPage = lazy(() => import('../pages/AppDetailPage'))
@@ -26,6 +27,7 @@ export default function AppRoutes({ route, search, onClearSearch }: {
     case '': return <ApplicationsPage {...list} />
     case 'containers': return <ContainersPage {...list} />
     case 'images': return <ImagesPage {...list} />
+    case 'volumes': return <VolumesPage {...list} />
     case 'repositories': return <RepositoriesPage />
     default: return <NotFoundPage />
   }
