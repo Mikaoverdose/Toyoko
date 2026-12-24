@@ -1,0 +1,54 @@
+# Runs Toyoko and manages the machine it runs on. See README.md.
+#
+#   docker compose up -d
+#   docker compose exec server cat /data/initial-password
+#
+# With HTTPS, for a domain that points to this machine:
+#
+#   TOYOKO_DOMAIN=toyoko.example.com docker compose --profile https up -d
+
+name: toyoko
+
+services:
+  server:
+    image: ghcr.io/mikaoverdose/toyoko-server:latest
+    build: { context: ., target: server }
+    restart: unless-stopped
+    # Plain HTTP, so only this machine may connect. Docker opens ports past
+    # most firewalls: don't change this to 8080:8080, use the https profile.
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - data:/data
+      - token:/token
+
+  agent:
+    image: ghcr.io/mikaoverdose/toyoko-agent:latest
+    build: { context: ., target: agent }
+    restart: unless-stopped
+    depends_on: [server]
+    environment:
+      TOYOKO_SERVER: http://server:8080
+      # Fine here: the connection never leaves this machine.
+      TOYOKO_ALLOW_HTTP: "true"
+      TOYOKO_TOKEN_FILE: /token/local-agent-token
+    volumes:
+      # Whoever controls this socket is root on this machine.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Must be the same path on both sides.
+      - /opt/toyoko:/opt/toyoko
+      - token:/token:ro
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on: [server]
+    command: caddy reverse-proxy --from ${TOYOKO_DOMAIN:-localhost} --to server:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+
+volumes:
+  data:
+  token:
+  caddy:
