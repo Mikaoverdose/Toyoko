@@ -1,5 +1,5 @@
 .DS_Store
 /toyoko/toyoko-server
 /toyoko/toyoko-agent
-/toyoko/toyoko/toyoko-server/internal/web/dist/*
-!/toyoko/toyoko/toyoko-server/internal/web/dist/.gitkeep
+/toyoko/internal/server/web/dist/*
+!/toyoko/internal/server/web/dist/.gitkeep

@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/updates"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/updates"
 )
 
 type fakeNode struct {

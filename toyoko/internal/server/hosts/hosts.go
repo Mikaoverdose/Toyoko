@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"toyoko/internal/protocol"
-	"toyoko/toyoko/toyoko-server/internal/auth"
-	"toyoko/toyoko/toyoko-server/internal/store"
+	"toyoko/internal/server/auth"
+	"toyoko/internal/server/store"
 )
 
 // ErrOffline means that a host's agent is not connected.

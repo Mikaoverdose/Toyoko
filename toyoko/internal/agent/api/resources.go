@@ -9,7 +9,7 @@ import (
 
 	"github.com/distribution/reference"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 // Images, volumes and networks. They share their rules: 404 when gone, 409

@@ -14,13 +14,13 @@ import (
 	"syscall"
 	"time"
 
+	"toyoko/internal/agent/api"
+	"toyoko/internal/agent/config"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/projects"
+	"toyoko/internal/agent/store"
+	"toyoko/internal/agent/updates"
 	"toyoko/internal/protocol"
-	"toyoko/toyoko/toyoko-agent/internal/api"
-	"toyoko/toyoko/toyoko-agent/internal/config"
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
-	"toyoko/toyoko/toyoko-agent/internal/store"
-	"toyoko/toyoko/toyoko-agent/internal/updates"
 )
 
 func main() {

@@ -17,10 +17,10 @@ import (
 	"github.com/coder/websocket"
 
 	"toyoko/internal/protocol"
-	"toyoko/toyoko/toyoko-server/internal/api"
-	"toyoko/toyoko/toyoko-server/internal/auth"
-	"toyoko/toyoko/toyoko-server/internal/hosts"
-	"toyoko/toyoko/toyoko-server/internal/store"
+	"toyoko/internal/server/api"
+	"toyoko/internal/server/auth"
+	"toyoko/internal/server/hosts"
+	"toyoko/internal/server/store"
 )
 
 type fixture struct {

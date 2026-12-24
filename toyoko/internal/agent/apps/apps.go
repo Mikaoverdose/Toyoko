@@ -10,8 +10,8 @@ import (
 	"sort"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/store"
 )
 
 // Health is the UI's health of a container, service or app.

@@ -14,8 +14,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/projects"
 )
 
 const (

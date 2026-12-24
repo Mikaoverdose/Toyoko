@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/store"
 )
 
 func open(t *testing.T, path string) *store.Store {

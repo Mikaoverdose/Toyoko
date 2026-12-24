@@ -15,8 +15,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"toyoko/toyoko/toyoko-agent/internal/api"
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/api"
+	"toyoko/internal/agent/node"
 )
 
 func newStreamNode() *fakeNode {

@@ -17,12 +17,12 @@ import (
 	"syscall"
 	"time"
 
-	"toyoko/toyoko/toyoko-server/internal/api"
-	"toyoko/toyoko/toyoko-server/internal/auth"
-	"toyoko/toyoko/toyoko-server/internal/config"
-	"toyoko/toyoko/toyoko-server/internal/hosts"
-	"toyoko/toyoko/toyoko-server/internal/store"
-	"toyoko/toyoko/toyoko-server/internal/web"
+	"toyoko/internal/server/api"
+	"toyoko/internal/server/auth"
+	"toyoko/internal/server/config"
+	"toyoko/internal/server/hosts"
+	"toyoko/internal/server/store"
+	"toyoko/internal/server/web"
 )
 
 func main() {

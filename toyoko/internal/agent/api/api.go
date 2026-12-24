@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
-	"toyoko/toyoko/toyoko-agent/internal/updates"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/projects"
+	"toyoko/internal/agent/updates"
 )
 
 // Node is the part of a node the API needs.

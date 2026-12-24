@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"toyoko/toyoko/toyoko-server/internal/auth"
-	"toyoko/toyoko/toyoko-server/internal/store"
+	"toyoko/internal/server/auth"
+	"toyoko/internal/server/store"
 )
 
 // setup returns a login on a new server and its first password.

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 // Event is what the browser receives for each change in Docker. The web uses

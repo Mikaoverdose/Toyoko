@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/projects"
+	"toyoko/internal/agent/store"
 )
 
 const compose = "services:\n  web:\n    image: redis:${TAG:-alpine}\n"

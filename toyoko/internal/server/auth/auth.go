@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"toyoko/toyoko/toyoko-server/internal/store"
+	"toyoko/internal/server/store"
 )
 
 var (

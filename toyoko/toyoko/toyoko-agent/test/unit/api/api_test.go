@@ -13,11 +13,11 @@ import (
 	"strings"
 	"testing"
 
-	"toyoko/toyoko/toyoko-agent/internal/api"
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
-	"toyoko/toyoko/toyoko-agent/internal/store"
-	"toyoko/toyoko/toyoko-agent/internal/updates"
+	"toyoko/internal/agent/api"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/projects"
+	"toyoko/internal/agent/store"
+	"toyoko/internal/agent/updates"
 )
 
 // fakeNode stands in for Docker so handlers can be tested without a daemon.

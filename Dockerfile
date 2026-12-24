@@ -17,7 +17,7 @@ ARG TARGETOS TARGETARCH
 ENV CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH
 
 FROM go AS build-server
-COPY --from=web /src/dist/ toyoko/toyoko-server/internal/web/dist/
+COPY --from=web /src/dist/ internal/server/web/dist/
 RUN go build -trimpath -ldflags="-s -w" -o /out/toyoko-server ./toyoko/toyoko-server
 
 FROM go AS build-agent

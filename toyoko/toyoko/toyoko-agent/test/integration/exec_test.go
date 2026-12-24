@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 func docker(t *testing.T, args ...string) string {

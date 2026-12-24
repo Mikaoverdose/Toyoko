@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 func writeJSON(body string) http.HandlerFunc {

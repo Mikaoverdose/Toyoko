@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"toyoko/toyoko/toyoko-agent/internal/apps"
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/apps"
+	"toyoko/internal/agent/node"
 )
 
 func TestContainerHealth(t *testing.T) {

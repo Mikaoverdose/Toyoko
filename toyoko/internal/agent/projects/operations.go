@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/store"
 )
 
 func busy(op *liveOperation) error {

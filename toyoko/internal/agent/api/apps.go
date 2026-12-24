@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strconv"
 
-	"toyoko/toyoko/toyoko-agent/internal/apps"
-	"toyoko/toyoko/toyoko-agent/internal/node"
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/apps"
+	"toyoko/internal/agent/node"
+	"toyoko/internal/agent/store"
 )
 
 // validID matches compose project names and Docker container IDs or names.

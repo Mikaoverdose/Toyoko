@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 func doBody(h http.Handler, method, path, body string) *httptest.ResponseRecorder {

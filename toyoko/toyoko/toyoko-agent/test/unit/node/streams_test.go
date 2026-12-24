@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 // newDocker returns a node talking to a fake Docker daemon. routes maps the

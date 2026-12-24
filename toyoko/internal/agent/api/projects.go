@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"toyoko/toyoko/toyoko-agent/internal/apps"
-	"toyoko/toyoko/toyoko-agent/internal/projects"
-	"toyoko/toyoko/toyoko-agent/internal/store"
+	"toyoko/internal/agent/apps"
+	"toyoko/internal/agent/projects"
+	"toyoko/internal/agent/store"
 )
 
 const (

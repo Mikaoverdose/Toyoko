@@ -183,7 +183,7 @@ One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) a
 ## 11. Git & workflow
 
 - Small, focused commits with a prefix: `feat:`, `fix:`, `add:`, `del:`, `chore:`, `style:`, `docs:`, `refactor:`, `test:`.
-- Never commit secrets, `.env` files, or build outputs (`toyoko/toyoko-server`, `toyoko/toyoko-agent`, `web/dist`, the server's `internal/web/dist`).
+- Never commit secrets, `.env` files, or build outputs (`toyoko/toyoko-server`, `toyoko/toyoko-agent`, `web/dist`, `toyoko/internal/server/web/dist`).
 - Before marking work done:
   - Go: `cd toyoko && gofmt -l . && go vet ./... && go build ./... && go test ./...`
   - Frontend: `cd web && pnpm lint && pnpm build`

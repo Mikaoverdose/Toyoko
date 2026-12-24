@@ -11,7 +11,7 @@ import (
 
 	"github.com/distribution/reference"
 
-	"toyoko/toyoko/toyoko-agent/internal/node"
+	"toyoko/internal/agent/node"
 )
 
 // Node is the part of a node that update checks need.
