@@ -1,4 +1,4 @@
-import { Boxes, GitBranch, LayoutGrid, Server, SlidersHorizontal } from 'lucide-react'
+import { Boxes, GitBranch, Layers, LayoutGrid, Server, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useHost } from '../../hooks/useHost'
 import { hostLink } from '../../routes/paths'
@@ -8,6 +8,7 @@ import Doodle from '../common/Doodle'
 const hostNavigation: { label: string, page: HostPage, icon: LucideIcon }[] = [
   { label: 'Applications', page: '', icon: LayoutGrid },
   { label: 'Containers', page: 'containers', icon: Boxes },
+  { label: 'Images', page: 'images', icon: Layers },
   { label: 'Repositories', page: 'repositories', icon: GitBranch },
 ]
 
