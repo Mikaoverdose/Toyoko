@@ -1,21 +1,34 @@
-import { Boxes, GitBranch, LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { Boxes, GitBranch, LayoutGrid, Server, SlidersHorizontal } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useHost } from '../../hooks/useHost'
+import { hostLink } from '../../routes/paths'
+import type { HostPage, Route } from '../../routes/paths'
 import Doodle from '../common/Doodle'
 
-const navigation = [
-  { label: 'Applications', href: '#/', icon: LayoutGrid },
-  { label: 'Containers', href: '#/containers', icon: Boxes },
-  { label: 'Repositories', href: '#/repositories', icon: GitBranch },
-  { label: 'Settings', href: '#/settings', icon: SlidersHorizontal },
+const hostNavigation: { label: string, page: HostPage, icon: LucideIcon }[] = [
+  { label: 'Applications', page: '', icon: LayoutGrid },
+  { label: 'Containers', page: 'containers', icon: Boxes },
+  { label: 'Repositories', page: 'repositories', icon: GitBranch },
 ]
 
-export default function Sidebar({ page, onNavigate }: { page: string; onNavigate: () => void }) {
+const navigation = [
+  { label: 'Hosts', page: 'hosts', icon: Server },
+  { label: 'Settings', page: 'settings', icon: SlidersHorizontal },
+]
+
+export default function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
+  const host = useHost()
+
+  const link = (label: string, href: string, current: boolean, Icon: LucideIcon) => (
+    <a href={href} key={label} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
+      <Icon size={18} aria-hidden="true" />{label}
+    </a>
+  )
+
   return (
     <nav className="sticker sidebar" aria-label="Main navigation">
-      {navigation.map(({ label, href, icon: Icon }) => (
-        <a href={href} key={href} aria-current={page === href ? 'page' : undefined} onClick={onNavigate}>
-          <Icon size={18} aria-hidden="true" />{label}
-        </a>
-      ))}
+      {host && hostNavigation.map(({ label, page, icon }) => link(label, hostLink(host, page), route.host !== null && route.page === page, icon))}
+      {navigation.map(({ label, page, icon }) => link(label, `#/${page}`, route.host === null && route.page === page, icon))}
       <Doodle motif="mug" className="sidebar-mug" />
       <Doodle motif="plant" className="sidebar-plant" />
       <Doodle motif="sparkle" className="sidebar-sparkle" />

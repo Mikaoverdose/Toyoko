@@ -1,3 +1,5 @@
+import { hostPath } from './client'
+
 export type StreamOptions = {
   onOpen?: () => void
   onMessage: (event: MessageEvent) => void
@@ -32,6 +34,6 @@ export function openStream(path: string, { onOpen, onMessage, onEnd }: StreamOpt
   }
 }
 
-export function containerStreamPath(id: string, stream: 'logs' | 'stats' | 'terminal', params: Record<string, string> = {}) {
-  return `/api/containers/${encodeURIComponent(id)}/${stream}?${new URLSearchParams(params)}`
+export function containerStreamPath(host: string, id: string, stream: 'logs' | 'stats' | 'terminal', params: Record<string, string> = {}) {
+  return `${hostPath(host, 'containers', id, stream)}?${new URLSearchParams(params)}`
 }

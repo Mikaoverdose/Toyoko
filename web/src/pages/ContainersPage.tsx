@@ -6,6 +6,7 @@ import { containerQueries } from '../api/queries'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
 import ContainerDetails from '../features/applications/components/ContainerDetails'
+import { useHost } from '../hooks/useHost'
 import { appLink } from '../routes/paths'
 import { shortImage } from '../utils/format'
 import type { ContainerSummary } from '../types/app.types'
@@ -26,6 +27,7 @@ function ContainerTable({ containers, selected, onSelect, clearSearch }: {
   onSelect: (id: string) => void
   clearSearch?: () => void
 }) {
+  const host = useHost()
   if (!containers.length) {
     return (
       <div className="sticker empty-state">
@@ -48,7 +50,7 @@ function ContainerTable({ containers, selected, onSelect, clearSearch }: {
               <td><StatusChip status={c.health} /></td>
               <td>
                 <button type="button" aria-pressed={c.id === selected} onClick={() => onSelect(c.id)}><code>{c.name}</code></button>
-                <span className="muted">{c.app ? <><a href={appLink(c.app)}>{c.app}</a> / {c.service}</> : 'standalone'}</span>
+                <span className="muted">{c.app ? <><a href={appLink(host, c.app)}>{c.app}</a> / {c.service}</> : 'standalone'}</span>
               </td>
               <td><code title={c.image}>{shortImage(c.image)}</code></td>
               <td>{c.ports.length ? c.ports.map((port) => <code key={port}>{port}</code>) : <span className="muted">—</span>}</td>
@@ -65,10 +67,11 @@ export default function ContainersPage({ query, onClearSearch }: {
   query: string
   onClearSearch: () => void
 }) {
+  const host = useHost()
   const [filter, setFilter] = useState('all')
   const [app, setApp] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const { data: containers = [], isPending, error, refetch } = useQuery(containerQueries.list())
+  const { data: containers = [], isPending, error, refetch } = useQuery(containerQueries.list(host))
 
   const apps = [...new Set(containers.map((c) => c.app).filter(Boolean))].sort()
   const q = query.toLowerCase()

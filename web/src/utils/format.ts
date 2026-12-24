@@ -35,6 +35,7 @@ export const operationLabels: Record<Operation['action'], string> = {
   down: 'Take down',
   restart: 'Restart',
   pull: 'Pull images',
+  update: 'Update',
   delete: 'Delete',
 }
 

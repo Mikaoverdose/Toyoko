@@ -866,3 +866,29 @@ h2 { font-size: 1.05rem; }
 .container-table td button code { font-size: .8125rem; }
 .container-table td button:hover code { color: var(--color-accent); }
 .container-table td > .muted { font-size: .75rem; }
+
+/* Hosts and login */
+.host-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.host-switcher { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--color-heading); }
+.host-switcher select {
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 3px solid var(--color-surface);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-dark);
+  font-weight: 700;
+}
+.offline-banner { grid-column: 2 / -1; padding: 10px 18px; color: var(--color-degraded); font-weight: 700; }
+.workspace:has(> .offline-banner) > .sidebar { grid-row: span 2; }
+.login { display: grid; min-height: 100dvh; place-content: center; padding: 20px; }
+.login > form { position: relative; width: min(24rem, calc(100vw - 40px)); padding: 24px; }
+
+@media (max-width: 760px) {
+  .offline-banner { grid-column: 1; }
+  .workspace:has(> .offline-banner) > .sidebar { grid-row: auto; }
+  .host-switcher { order: 1; flex: 1; }
+  .host-switcher select { flex: 1; max-width: none; }
+}

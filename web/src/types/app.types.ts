@@ -63,6 +63,8 @@ export type Service = {
   name: string
   image: string
   containers: Container[]
+  // Pulling and deploying again gives it a newer image.
+  update: boolean
 }
 
 type Change = {
@@ -95,11 +97,13 @@ export type Application = {
   // outside Toyoko and keep their own folder.
   managed: boolean
   adopted: boolean
+  // Any of its services has an update.
+  update: boolean
   // The operation running right now.
   operation: Operation | null
 }
 
-export type AppAction = 'up' | 'down' | 'restart' | 'pull'
+export type AppAction = 'up' | 'down' | 'restart' | 'pull' | 'update'
 
 // One compose command Toyoko ran on an app.
 export type Operation = {

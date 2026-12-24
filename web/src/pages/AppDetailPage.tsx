@@ -3,17 +3,20 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { ApiError } from '../api/client'
-import { appQueries, operationQueries } from '../api/queries'
+import { appQueries, operationsQuery } from '../api/queries'
 import PanelBoundary from '../components/common/PanelBoundary'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
+import UpdateChip from '../components/common/UpdateChip'
 import StickerDialog from '../components/common/StickerDialog'
 import ActivityList from '../features/applications/components/ActivityList'
 import AppActions from '../features/applications/components/AppActions'
 import ContainerDetails from '../features/applications/components/ContainerDetails'
 import OperationOutput from '../features/applications/components/OperationOutput'
 import SyncDialog from '../features/applications/components/SyncDialog'
-import { containerCounts, plural, source } from '../utils/format'
+import { useHost } from '../hooks/useHost'
+import { hostLink } from '../routes/paths'
+import { containerCounts, plural, shortImage, source } from '../utils/format'
 import type { Application } from '../types/app.types'
 import NotFoundPage from './NotFoundPage'
 
@@ -21,7 +24,8 @@ const ResourceGraph = lazy(() => import('../features/applications/components/Res
 const views = ['Tree', 'Network', 'List'] as const
 
 export default function AppDetailPage({ id }: { id: string }) {
-  const { data: app, error, refetch, isFetching } = useQuery(appQueries.detail(id))
+  const host = useHost()
+  const { data: app, error, refetch, isFetching } = useQuery(appQueries.detail(host, id))
 
   if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
   if (!app) {
@@ -39,11 +43,12 @@ function AppDetail({ app, refreshing, onRefresh }: {
   refreshing: boolean
   onRefresh: () => void
 }) {
+  const host = useHost()
   const [view, setView] = useState<string>('Tree')
   const [selected, setSelected] = useState<string | null>(() =>
     app.services.flatMap(({ containers }) => containers).find(({ health }) => health === 'degraded')?.name ?? null,
   )
-  const { data: operations = [] } = useQuery(operationQueries.list(app.id))
+  const { data: operations = [] } = useQuery(operationsQuery(host, app.id))
   const [historyOpen, setHistoryOpen] = useState(false)
   // The operation whose output is shown: the one picked, else the latest if it
   // still runs or failed. null after closing it.
@@ -74,13 +79,14 @@ function AppDetail({ app, refreshing, onRefresh }: {
     <>
       <main className="main-panel detail-main" id="main">
         <nav className="breadcrumb" aria-label="Breadcrumb">
-          <a href="#/">Applications</a><span aria-hidden="true">/</span><span aria-current="page">{app.name}</span>
+          <a href={hostLink(host)}>Applications</a><span aria-hidden="true">/</span><span aria-current="page">{app.name}</span>
         </nav>
         <div className="detail-title">
           <div className="section-heading">
             <span className="badge-icon"><Package size={22} aria-hidden="true" /></span>
             <h1><span className="highlight pop-word">{app.name}</span></h1>
             <StatusChip status={app.health} />
+            {app.update && <UpdateChip />}
             {app.revision && <StatusChip status={drifted ? 'outofsync' : 'synced'} />}
             {changed > 0 && <span className="note">{plural(changed, 'service')} changed!</span>}
           </div>
@@ -136,9 +142,9 @@ function AppDetail({ app, refreshing, onRefresh }: {
             <Tabs.Content value="List">
               {view === 'List' && (
                 <div className="sticker resource-list">
-                  {app.services.map(({ name, image, containers }) => (
+                  {app.services.map(({ name, image, containers, update }) => (
                     <section key={name}>
-                      <header><h2>{name}</h2><code className="muted">{image}</code></header>
+                      <header><h2>{name}</h2><code className="muted">{shortImage(image)}</code>{update && <UpdateChip />}</header>
                       {containers.length > 0 && <ul>{containers.map((item) => (
                         <li key={item.name}>
                           <button type="button" aria-pressed={item.name === selected} onClick={() => selectContainer(item.name)}>

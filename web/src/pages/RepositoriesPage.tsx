@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { GitBranch } from 'lucide-react'
 import { appQueries } from '../api/queries'
 import QueryState from '../components/common/QueryState'
+import { useHost } from '../hooks/useHost'
 import { appLink } from '../routes/paths'
 
 export default function RepositoriesPage() {
-  const { data: applications, error, refetch } = useQuery(appQueries.list())
+  const host = useHost()
+  const { data: applications, error, refetch } = useQuery(appQueries.list(host))
 
   return (
     <main className="main-panel" id="main">
@@ -19,7 +21,7 @@ export default function RepositoriesPage() {
           <ul className="activity-list">
             {applications.map((app) => (
               <li key={app.id}>
-                <a href={appLink(app.id)}>{app.name}</a><code className="muted">{app.path || 'unknown'}</code>
+                <a href={appLink(host, app.id)}>{app.name}</a><code className="muted">{app.path || 'unknown'}</code>
                 <span className="chip activity-when">{app.branch || 'unknown'}</span>
               </li>
             ))}

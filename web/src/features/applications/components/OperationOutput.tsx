@@ -1,8 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { appQueries, containerQueries, operationQueries } from '../../../api/queries'
+import { hostPath } from '../../../api/client'
+import { hostKey } from '../../../api/queries'
 import { openStream } from '../../../api/socket'
+import { useHost } from '../../../hooks/useHost'
+import { hostLink } from '../../../routes/paths'
 import type { Operation, OperationMessage } from '../../../types/app.types'
 import { formatWhen, operationLabels } from '../../../utils/format'
 
@@ -12,6 +15,7 @@ const statusChip = { running: 'progressing', succeeded: 'healthy', failed: 'degr
 // Streams the output of one operation, running or finished. Closing it, or
 // leaving the page, does not stop the operation.
 export default function OperationOutput({ id, onClose }: { id: number; onClose: () => void }) {
+  const host = useHost()
   const queryClient = useQueryClient()
   const [operation, setOperation] = useState<Operation>()
   const [output, setOutput] = useState('')
@@ -21,7 +25,7 @@ export default function OperationOutput({ id, onClose }: { id: number; onClose: 
 
   useEffect(() => {
     let sawRunning = false
-    const stream = openStream(`/api/operations/${id}/output`, {
+    const stream = openStream(hostPath(host, 'operations', String(id), 'output'), {
       onOpen: () => {
         setOutput('')
         setError(null)
@@ -35,17 +39,15 @@ export default function OperationOutput({ id, onClose }: { id: number; onClose: 
           return
         }
         if (message.operation.action === 'delete' && message.operation.status === 'succeeded' && sawRunning) {
-          window.location.hash = '#/'
+          window.location.hash = hostLink(host)
         }
         // It just ended, which Docker events don't report.
-        for (const { all } of [appQueries, containerQueries, operationQueries]) {
-          void queryClient.invalidateQueries({ queryKey: all() })
-        }
+        void queryClient.invalidateQueries({ queryKey: hostKey(host) })
       },
       onEnd: setError,
     })
     return () => stream.close()
-  }, [id, attempt, queryClient])
+  }, [host, id, attempt, queryClient])
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight

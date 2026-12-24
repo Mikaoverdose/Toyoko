@@ -5,6 +5,7 @@ import { runAppAction, saveCompose } from '../../../api/mutations'
 import { composeQuery } from '../../../api/queries'
 import QueryState from '../../../components/common/QueryState'
 import StickerDialog from '../../../components/common/StickerDialog'
+import { useHost } from '../../../hooks/useHost'
 import type { Application, ComposeFiles, Operation } from '../../../types/app.types'
 import ComposeFields from './ComposeFields'
 
@@ -44,13 +45,14 @@ function Editor({ app, draft, onDraft, onFinish, onStarted }: {
   onFinish: () => void
   onStarted: (operation: Operation) => void
 }) {
-  const { data, error, refetch } = useQuery(composeQuery(app.id))
+  const host = useHost()
+  const { data, error, refetch } = useQuery(composeQuery(host, app.id))
   const files = draft ?? data
 
   const mutation = useMutation({
     mutationFn: async ({ files, deploy }: { files: ComposeFiles; deploy: boolean }) => {
-      await saveCompose(app.id, files)
-      return deploy ? runAppAction(app.id, 'up') : null
+      await saveCompose(host, app.id, files)
+      return deploy ? runAppAction(host, app.id, 'up') : null
     },
     onSuccess: (operation) => {
       if (operation) onStarted(operation)

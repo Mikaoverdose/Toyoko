@@ -1,11 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Download, HandHeart, PowerOff, Rocket, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowUpCircle, Download, HandHeart, PowerOff, Rocket, RotateCw, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { adoptApp, deleteApp, runAppAction } from '../../../api/mutations'
-import { appQueries, operationQueries } from '../../../api/queries'
+import { hostKey } from '../../../api/queries'
 import StickerDialog from '../../../components/common/StickerDialog'
+import { useHost } from '../../../hooks/useHost'
 import type { AppAction, Application, Operation } from '../../../types/app.types'
 import { operationLabels } from '../../../utils/format'
 import EditComposeDialog from './EditComposeDialog'
@@ -16,6 +17,7 @@ const icons: Record<Step, LucideIcon> = {
   up: Rocket,
   restart: RotateCw,
   pull: Download,
+  update: ArrowUpCircle,
   down: PowerOff,
   delete: Trash2,
 }
@@ -24,17 +26,15 @@ export default function AppActions({ app, onStarted }: {
   app: Application
   onStarted: (operation: Operation) => void
 }) {
+  const host = useHost()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<'down' | 'delete' | null>(null)
   const [volumes, setVolumes] = useState(false)
-  const refresh = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: appQueries.all() }),
-    queryClient.invalidateQueries({ queryKey: operationQueries.all() }),
-  ])
+  const refresh = () => queryClient.invalidateQueries({ queryKey: hostKey(host) })
 
-  const adopt = useMutation({ mutationFn: () => adoptApp(app.id), onSettled: refresh })
+  const adopt = useMutation({ mutationFn: () => adoptApp(host, app.id), onSettled: refresh })
   const mutation = useMutation({
-    mutationFn: (step: Step) => step === 'delete' ? deleteApp(app.id, { volumes }) : runAppAction(app.id, step),
+    mutationFn: (step: Step) => step === 'delete' ? deleteApp(host, app.id, { volumes }) : runAppAction(host, app.id, step),
     onSuccess: (operation) => {
       setConfirming(null)
       onStarted(operation)
@@ -80,7 +80,8 @@ export default function AppActions({ app, onStarted }: {
   return (
     <>
       <div className="detail-actions" role="group" aria-label="App actions">
-        {button('up', true)}
+        {app.update && button('update', true)}
+        {button('up', !app.update)}
         {app.services.length > 0 && button('restart')}
         {button('pull')}
         <EditComposeDialog app={app} onStarted={onStarted} />

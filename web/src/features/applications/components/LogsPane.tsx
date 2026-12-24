@@ -1,6 +1,7 @@
 import { Download, RefreshCw } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { containerStreamPath, openStream } from '../../../api/socket'
+import { useHost } from '../../../hooks/useHost'
 import type { LogLine } from '../../../types/app.types'
 
 type Line = LogLine & { key: number }
@@ -20,6 +21,7 @@ const LogRow = memo(function LogRow({ line, times }: { line: Line; times: boolea
 })
 
 export default function LogsPane({ id, name }: { id: string; name: string }) {
+  const host = useHost()
   const [lines, setLines] = useState<Line[]>([])
   const [tail, setTail] = useState('500')
   const [attempt, setAttempt] = useState(0)
@@ -40,7 +42,7 @@ export default function LogsPane({ id, name }: { id: string; name: string }) {
       pending = []
       setLines((current) => [...current, ...added].slice(-maxLines))
     }
-    const stream = openStream(containerStreamPath(id, 'logs', { tail }), {
+    const stream = openStream(containerStreamPath(host, id, 'logs', { tail }), {
       onOpen: () => {
         setLines([])
         setEnded(undefined)
@@ -55,7 +57,7 @@ export default function LogsPane({ id, name }: { id: string; name: string }) {
       clearTimeout(timer)
       stream.close()
     }
-  }, [id, tail, attempt])
+  }, [host, id, tail, attempt])
 
   const query = search.toLowerCase()
   const shown = query ? lines.filter(({ text }) => text.toLowerCase().includes(query)) : lines

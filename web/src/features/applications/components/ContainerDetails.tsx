@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, X } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { containerQueries } from '../../../api/queries'
+import { useHost } from '../../../hooks/useHost'
 import { appLink } from '../../../routes/paths'
 import PanelBoundary from '../../../components/common/PanelBoundary'
 import QueryState from '../../../components/common/QueryState'
@@ -26,7 +27,8 @@ export default function ContainerDetails({ container, onClose }: {
   container: Container
   onClose: () => void
 }) {
-  const { data: detail, error, refetch } = useQuery(containerQueries.detail(container.id))
+  const host = useHost()
+  const { data: detail, error, refetch } = useQuery(containerQueries.detail(host, container.id))
   const health = detail?.health ?? container.health
   const failing = health === 'degraded'
   const state = detail?.state ?? 'unknown'
@@ -59,7 +61,7 @@ export default function ContainerDetails({ container, onClose }: {
         </Tabs.List>
         <Tabs.Content value="Summary" className="detail-pane">
           {detail ? (detail.app
-            ? <p>{container.name} is {state} in service <code>{detail.service}</code> of <a href={appLink(detail.app)}><code>{detail.app}</code></a>.</p>
+            ? <p>{container.name} is {state} in service <code>{detail.service}</code> of <a href={appLink(host, detail.app)}><code>{detail.app}</code></a>.</p>
             : <p>{container.name} is {state}. It is a standalone container, not part of a compose app.</p>)
             : <QueryState label="container details" error={error} onRetry={() => void refetch()} />}
         </Tabs.Content>

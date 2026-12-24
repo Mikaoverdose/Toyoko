@@ -2,14 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, Rocket } from 'lucide-react'
 import { useState } from 'react'
 import { createApp, runAppAction } from '../../../api/mutations'
-import { appQueries, operationQueries } from '../../../api/queries'
+import { hostKey } from '../../../api/queries'
 import StickerDialog from '../../../components/common/StickerDialog'
+import { useHost } from '../../../hooks/useHost'
 import { appLink } from '../../../routes/paths'
 import ComposeFields from './ComposeFields'
 
 const empty = { name: '', compose: '', env: '' }
 
 export default function NewAppDialog() {
+  const host = useHost()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   // Kept when the dialog closes, so a stray click doesn't lose a long file.
@@ -17,18 +19,17 @@ export default function NewAppDialog() {
 
   const mutation = useMutation({
     mutationFn: async (deploy: boolean) => {
-      const { id } = await createApp(app)
+      const { id } = await createApp(host, app)
       // The app exists from here on. If deploying can't start, its page is
       // still the right place to go and has the button to try again.
-      if (deploy) await runAppAction(id, 'up').catch(() => undefined)
+      if (deploy) await runAppAction(host, id, 'up').catch(() => undefined)
       return id
     },
     onSuccess: (id) => {
       setOpen(false)
       setApp(empty)
-      window.location.hash = appLink(id)
-      void queryClient.invalidateQueries({ queryKey: operationQueries.all() })
-      return queryClient.invalidateQueries({ queryKey: appQueries.all() })
+      window.location.hash = appLink(host, id)
+      return queryClient.invalidateQueries({ queryKey: hostKey(host) })
     },
   })
 

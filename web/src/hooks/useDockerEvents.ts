@@ -1,15 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { appQueries, containerQueries, operationQueries } from '../api/queries'
+import { hostPath } from '../api/client'
+import { hostKey } from '../api/queries'
 import { openStream } from '../api/socket'
 
 // A compose up or down sends a burst of events; refetch once per burst.
 const burstDelay = 300
 const maxRetryDelay = 30_000
 
-// Keeps app and container queries fresh from Docker events, so the UI does
-// not poll. Mount once: each mount opens one socket.
-export function useDockerEvents() {
+// Keeps a host's queries fresh from its Docker events, so the UI does not
+// poll. Mount once: each mount opens one socket.
+export function useDockerEvents(host: string) {
   const queryClient = useQueryClient()
 
   useEffect(() => {
@@ -19,13 +20,11 @@ export function useDockerEvents() {
     let retryDelay = 1_000
 
     const refresh = () => {
-      void queryClient.invalidateQueries({ queryKey: appQueries.all() })
-      void queryClient.invalidateQueries({ queryKey: containerQueries.all() })
-      void queryClient.invalidateQueries({ queryKey: operationQueries.all() })
+      void queryClient.invalidateQueries({ queryKey: hostKey(host) })
     }
 
     const connect = () => {
-      stream = openStream('/api/events', {
+      stream = openStream(hostPath(host, 'events'), {
         onOpen: () => {
           retryDelay = 1_000
           // Events may have been missed while disconnected.
@@ -48,5 +47,5 @@ export function useDockerEvents() {
       clearTimeout(retryTimer)
       stream.close()
     }
-  }, [queryClient])
+  }, [host, queryClient])
 }

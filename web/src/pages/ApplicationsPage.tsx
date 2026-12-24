@@ -2,11 +2,13 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { useQuery } from '@tanstack/react-query'
 import { LayoutGrid, SearchX } from 'lucide-react'
 import { useState } from 'react'
-import { appQueries, healthQuery, operationQueries } from '../api/queries'
+import { appQueries, healthQuery, operationsQuery } from '../api/queries'
 import Doodle from '../components/common/Doodle'
 import QueryState from '../components/common/QueryState'
 import StatusChip from '../components/common/StatusChip'
+import UpdateChip from '../components/common/UpdateChip'
 import ActivityList from '../features/applications/components/ActivityList'
+import { useHost } from '../hooks/useHost'
 import { appLink } from '../routes/paths'
 import { containerCounts, operationLabels, plural, source } from '../utils/format'
 import type { Application } from '../types/app.types'
@@ -19,6 +21,7 @@ const filters = [
 ]
 
 function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: () => void }) {
+  const host = useHost()
   if (!apps.length) {
     return (
       <div className="sticker empty-state">
@@ -37,11 +40,12 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
         return (
           <article key={app.id} className="sticker lift app-card">
             <header className="card-heading">
-              <h2><a className="card-link" href={appLink(app.id)}>{app.name}</a></h2>
+              <h2><a className="card-link" href={appLink(host, app.id)}>{app.name}</a></h2>
               <span className="chip">{plural(app.services.length, 'service')}</span>
             </header>
             <div className="chips">
               <StatusChip status={app.health} />
+              {app.update && <UpdateChip />}
               {app.revision && <StatusChip status={drifted ? 'outofsync' : 'synced'} />}
               {app.operation && <span className="chip status-progressing">{operationLabels[app.operation.action]}…</span>}
               {!app.managed && <span className="chip">read-only</span>}
@@ -63,10 +67,11 @@ export default function ApplicationsPage({ query, onClearSearch }: {
   query: string
   onClearSearch: () => void
 }) {
+  const host = useHost()
   const [filter, setFilter] = useState('all')
-  const { data: apps = [], isPending, error, refetch } = useQuery(appQueries.list())
-  const health = useQuery(healthQuery())
-  const operations = useQuery(operationQueries.list())
+  const { data: apps = [], isPending, error, refetch } = useQuery(appQueries.list(host))
+  const health = useQuery(healthQuery(host))
+  const operations = useQuery(operationsQuery(host))
   const matches = apps.filter((app) => [
     app.name, app.path, ...app.services.flatMap((service) => service.containers.map(({ name }) => name)),
   ].some((value) => value.toLowerCase().includes(query.toLowerCase())))
@@ -106,7 +111,6 @@ export default function ApplicationsPage({ query, onClearSearch }: {
           <div className="chips">
             {health.data ? <span className="connection"><span aria-hidden="true" />Connected</span>
               : health.error ? <StatusChip status="degraded" /> : <StatusChip status="unknown" />}
-            <span className="chip">local</span>
           </div>
           <dl className="facts">
             <div><dt>Docker API</dt><dd><code>{health.data?.docker ?? '—'}</code></dd></div>

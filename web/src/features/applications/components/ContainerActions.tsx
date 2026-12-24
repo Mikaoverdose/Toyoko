@@ -5,8 +5,9 @@ import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { removeContainer, runContainerAction } from '../../../api/mutations'
 import type { ContainerAction } from '../../../api/mutations'
-import { appQueries, containerQueries } from '../../../api/queries'
+import { hostKey } from '../../../api/queries'
 import StickerDialog from '../../../components/common/StickerDialog'
+import { useHost } from '../../../hooks/useHost'
 
 type Step = ContainerAction | 'remove'
 
@@ -42,6 +43,7 @@ export default function ContainerActions({ id, name, state, onRemoved }: {
   state: string
   onRemoved: () => void
 }) {
+  const host = useHost()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<Step | null>(null)
   const [removeVolumes, setRemoveVolumes] = useState(false)
@@ -49,17 +51,14 @@ export default function ContainerActions({ id, name, state, onRemoved }: {
 
   const mutation = useMutation({
     mutationFn: (step: Step) => step === 'remove'
-      ? removeContainer(id, { force: running, volumes: removeVolumes })
-      : runContainerAction(id, step),
+      ? removeContainer(host, id, { force: running, volumes: removeVolumes })
+      : runContainerAction(host, id, step),
     onSuccess: (_data, step) => {
       setConfirming(null)
       if (step === 'remove') onRemoved()
     },
     // Docker events refresh these too; invalidating here covers a dropped socket.
-    onSettled: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: appQueries.all() }),
-      queryClient.invalidateQueries({ queryKey: containerQueries.all() }),
-    ]),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: hostKey(host) }),
   })
 
   const run = (step: Step) => {

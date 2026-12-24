@@ -4,11 +4,13 @@ import '@xterm/xterm/css/xterm.css'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { containerStreamPath, openStream } from '../../../api/socket'
+import { useHost } from '../../../hooks/useHost'
 
 const shells = ['sh', 'bash']
 const resizeDelay = 100
 
 export default function TerminalPane({ id, name }: { id: string; name: string }) {
+  const host = useHost()
   const [shell, setShell] = useState('sh')
   const [attempt, setAttempt] = useState(0)
   // undefined while connected, null after the shell exits, else the error.
@@ -38,7 +40,7 @@ export default function TerminalPane({ id, name }: { id: string; name: string })
     terminal.open(target)
     fit.fit()
 
-    const stream = openStream(containerStreamPath(id, 'terminal', { shell, cols: String(terminal.cols), rows: String(terminal.rows) }), {
+    const stream = openStream(containerStreamPath(host, id, 'terminal', { shell, cols: String(terminal.cols), rows: String(terminal.rows) }), {
       onOpen: () => {
         setEnded(undefined)
         terminal.focus()
@@ -66,7 +68,7 @@ export default function TerminalPane({ id, name }: { id: string; name: string })
       stream.close()
       terminal.dispose()
     }
-  }, [id, shell, attempt])
+  }, [host, id, shell, attempt])
 
   return (
     <div className="log-pane">

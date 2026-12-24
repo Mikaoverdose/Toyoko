@@ -1,11 +1,13 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { containerStreamPath, openStream } from '../../../api/socket'
+import { useHost } from '../../../hooks/useHost'
 import type { StatsSample } from '../../../types/app.types'
 import { formatBytes } from '../../../utils/format'
 import { createSparkline } from '../../../utils/sparkline'
 
 export default function StatsPane({ id }: { id: string }) {
+  const host = useHost()
   const [latest, setLatest] = useState<StatsSample>()
   const [attempt, setAttempt] = useState(0)
   // undefined while streaming, null after a normal end, else the error.
@@ -19,7 +21,7 @@ export default function StatsPane({ id }: { id: string }) {
     const cpuChart = createSparkline(cpu.current, ['--color-accent'], 5)
     const memoryChart = createSparkline(memory.current, ['--color-accent'], 1024 * 1024)
     const networkChart = createSparkline(network.current, ['--color-accent', '--color-deep'], 1024)
-    const stream = openStream(containerStreamPath(id, 'stats'), {
+    const stream = openStream(containerStreamPath(host, id, 'stats'), {
       onOpen: () => setEnded(undefined),
       onMessage: ({ data }) => {
         const sample = JSON.parse(data) as StatsSample
@@ -37,7 +39,7 @@ export default function StatsPane({ id }: { id: string }) {
       memoryChart.destroy()
       networkChart.destroy()
     }
-  }, [id, attempt])
+  }, [host, id, attempt])
 
   return (
     <div className="stats-pane">
