@@ -7,6 +7,7 @@ require (
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/distribution/reference v0.6.0
+	github.com/hashicorp/yamux v0.1.2
 	github.com/moby/moby/api v1.57.0
 	github.com/moby/moby/client v0.6.3
 	modernc.org/sqlite v1.64.0
