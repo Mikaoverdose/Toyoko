@@ -17,9 +17,9 @@ const diskRows: { key: keyof Disk, label: string }[] = [
   { key: 'buildCache', label: 'Build cache' },
 ]
 
-// Docker names containers, networks and some images; volumes go by their ID.
+// Volumes have only an ID, and images sometimes a hash for a name.
 function eventName({ name, id }: DockerEvent) {
-  return name || shortImage(id)
+  return shortImage(name || id)
 }
 
 export default function DashboardPage() {
