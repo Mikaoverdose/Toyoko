@@ -3,9 +3,10 @@
 #   docker compose up -d
 #   docker compose exec server cat /data/initial-password
 #
-# With HTTPS, for a domain that points to this machine:
+# For HTTPS, with a domain that points to this machine, put this in .env first:
 #
-#   TOYOKO_DOMAIN=toyoko.example.com docker compose --profile https up -d
+#   COMPOSE_PROFILES=https
+#   TOYOKO_DOMAIN=toyoko.example.com
 
 name: toyoko
 

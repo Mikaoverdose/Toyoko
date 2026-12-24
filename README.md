@@ -26,10 +26,11 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your
 
 ### HTTPS
 
-Point a domain at the machine, open ports 80 and 443, and start the included Caddy, which gets a certificate by itself:
+Point a domain at the machine, open ports 80 and 443, and start the included Caddy, which gets a certificate by itself. Saved in `.env`, these settings also apply to every later `docker compose` command:
 
 ```bash
-TOYOKO_DOMAIN=toyoko.example.com docker compose --profile https up -d
+printf 'COMPOSE_PROFILES=https\nTOYOKO_DOMAIN=toyoko.example.com\n' > .env
+docker compose up -d
 ```
 
 Your own reverse proxy works too. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`.
@@ -42,7 +43,7 @@ If a machine or its token gets into the wrong hands, **New token** or **Remove**
 
 ## Update
 
-On the main machine, in the folder with `compose.yaml` (add `--profile https` to both if you use it):
+On the main machine, in the folder with `compose.yaml`:
 
 ```bash
 docker compose pull && docker compose up -d
