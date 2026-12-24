@@ -34,7 +34,11 @@ Your own reverse proxy works too. It has to pass on the `Host` header and WebSoc
 
 ## Add another machine
 
-Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS first. The command uses the image `ghcr.io/mikaoverdose/toyoko-agent`, which exists once a version is released (below).
+Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS first. The command uses the image `ghcr.io/mikaoverdose/toyoko-agent`, which exists once a version is released (below). Until then, build it on the other machine first, from a clone of this repository:
+
+```bash
+docker build --target agent -t ghcr.io/mikaoverdose/toyoko-agent:latest .
+```
 
 If a machine or its token gets into the wrong hands, **New token** or **Remove** cuts its agent off at once.
 
