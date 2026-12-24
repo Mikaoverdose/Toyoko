@@ -871,6 +871,8 @@ h2 { font-size: 1.05rem; }
 .container-table td > .muted { font-size: .75rem; }
 
 /* Images, volumes and networks */
+/* Keeps its hidden column title from widening the page on phones. */
+.resource-table { position: relative; }
 .resource-table td:first-child { white-space: normal; }
 .resource-table td .round-button { display: grid; background: transparent; }
 .resource-table td .round-button:hover { background: var(--color-tint-2); }
