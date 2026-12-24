@@ -38,7 +38,7 @@ export default function AddHostDialog() {
           mutation.mutate(name)
         }}>
           <label>Name <span className="muted">what you call this machine</span>
-            <input value={name} placeholder="vps-berlin" required maxLength={64} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+            <input value={name} placeholder="vps-berlin" required autoFocus maxLength={64} autoComplete="off" onChange={(event) => setName(event.target.value)} />
           </label>
           {mutation.isError && <p className="error-text" role="alert">{mutation.error.message}</p>}
           <footer className="dialog-actions">

@@ -35,7 +35,7 @@ export default function CreateDialog({ kind, children, onCreate }: {
       }}>
         <label>Name
           <input
-            value={name} required maxLength={128} pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]*" title="Letters, numbers, ., - and _"
+            value={name} required autoFocus maxLength={128} pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]*" title="Letters, numbers, ., - and _"
             autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(event) => setName(event.target.value)}
           />
         </label>

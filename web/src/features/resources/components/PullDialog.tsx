@@ -90,7 +90,7 @@ export default function PullDialog({ trigger, image = '' }: { trigger: ReactElem
         run()
       }}>
         <label>Image
-          <input value={ref} placeholder="nginx:alpine" required disabled={running} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(event) => setRef(event.target.value)} />
+          <input value={ref} placeholder="nginx:alpine" required autoFocus disabled={running} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(event) => setRef(event.target.value)} />
         </label>
         {running && (
           <div role="status">
