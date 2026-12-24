@@ -8,10 +8,12 @@ A web UI for Docker on one or more machines: compose apps, containers, logs, ter
 
 ## Install
 
-You need Docker with the compose plugin on a Linux machine. From a clone of this repository:
+You need Docker with the compose plugin on a Linux machine, and one file from this repository, not the code:
 
 ```bash
-docker compose up -d --build
+mkdir toyoko && cd toyoko
+curl -fsSLO https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/compose.yaml
+docker compose up -d
 ```
 
 Read the password it made up, then change it under Settings:
@@ -27,20 +29,30 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your
 Point a domain at the machine, open ports 80 and 443, and start the included Caddy, which gets a certificate by itself:
 
 ```bash
-TOYOKO_DOMAIN=toyoko.example.com docker compose --profile https up -d --build
+TOYOKO_DOMAIN=toyoko.example.com docker compose --profile https up -d
 ```
 
 Your own reverse proxy works too. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`.
 
 ## Add another machine
 
-Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS first. The command uses the image `ghcr.io/mikaoverdose/toyoko-agent`, which exists once a version is released (below). Until then, build it on the other machine first, from a clone of this repository:
-
-```bash
-docker build --target agent -t ghcr.io/mikaoverdose/toyoko-agent:latest .
-```
+Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS first. That is all the other machine needs: the command downloads the agent's image.
 
 If a machine or its token gets into the wrong hands, **New token** or **Remove** cuts its agent off at once.
+
+## Update
+
+On the main machine, in the folder with `compose.yaml` (add `--profile https` to both if you use it):
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+On the others, download the new agent, remove the old one, and run its install command again. The token in that command is shown only once, so keep the command somewhere safe or make a **New token**.
+
+```bash
+docker pull ghcr.io/mikaoverdose/toyoko-agent:latest && docker rm -f toyoko-agent
+```
 
 ## Good to know
 
@@ -51,7 +63,9 @@ If a machine or its token gets into the wrong hands, **New token** or **Remove**
 
 ## Release
 
-Pushing a tag like `v1.0.0` builds both images and publishes them to GitHub's registry. After the first time, make the two packages public in GitHub, or other machines can't pull them.
+Pushing a tag like `v1.0.0` builds both images and publishes them to GitHub's registry. The install steps above need at least one release. If a machine isn't allowed to download the images, make both packages public in their settings on GitHub.
+
+To run the code as it is, without a release, use `docker compose up -d --build` in a clone.
 
 ## Development
 
