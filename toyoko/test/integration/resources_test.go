@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"toyoko/internal/node"
 )
@@ -124,5 +125,24 @@ func TestHostAgainstDocker(t *testing.T) {
 	host, err := d.Host(ctx)
 	if err != nil || host.CPUs == 0 || host.Memory == 0 || host.DockerVersion == "" {
 		t.Errorf("host = %+v, %v", host, err)
+	}
+	const name = "toyoko-it-event"
+	since := time.Now()
+	docker(t, "volume", "create", name)
+	docker(t, "volume", "rm", name)
+	// Docker's until has whole seconds.
+	time.Sleep(1100 * time.Millisecond)
+	events, err := d.RecentEvents(ctx, since, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var actions []string
+	for _, e := range events {
+		if e.ID == name {
+			actions = append(actions, e.Action)
+		}
+	}
+	if !slices.Equal(actions, []string{"destroy", "create"}) {
+		t.Errorf("actions = %v, want destroy, then create", actions)
 	}
 }

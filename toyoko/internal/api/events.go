@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"toyoko/internal/node"
 )
@@ -31,4 +32,23 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 
 func newEvent(e node.Event) Event {
 	return Event{Type: e.Type, ID: e.ID, Name: e.Name, App: e.Project, Action: e.Action, Time: e.Time}
+}
+
+const (
+	recentEvents = 24 * time.Hour
+	recentLimit  = 20
+)
+
+// recentEvents returns what happened lately, newest first.
+func (s *Server) recentEvents(w http.ResponseWriter, r *http.Request) {
+	events, err := s.node.RecentEvents(r.Context(), time.Now().Add(-recentEvents), recentLimit)
+	if err != nil {
+		s.dockerError(w, "recent events", err)
+		return
+	}
+	out := make([]Event, 0, len(events))
+	for _, e := range events {
+		out = append(out, newEvent(e))
+	}
+	writeJSON(w, http.StatusOK, out)
 }

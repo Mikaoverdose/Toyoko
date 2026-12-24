@@ -43,11 +43,15 @@ var visibleActions = map[events.Type]map[string]bool{
 // Events calls fn for each visible change until ctx ends, Docker fails, or fn
 // returns an error. It returns nil when ctx ends.
 func (d *Docker) Events(ctx context.Context, fn func(Event) error) error {
-	filters := make(client.Filters)
+	return d.events(ctx, client.EventsListOptions{}, fn)
+}
+
+func (d *Docker) events(ctx context.Context, opts client.EventsListOptions, fn func(Event) error) error {
+	opts.Filters = make(client.Filters)
 	for kind := range visibleActions {
-		filters.Add("type", string(kind))
+		opts.Filters.Add("type", string(kind))
 	}
-	res := d.client.Events(ctx, client.EventsListOptions{Filters: filters})
+	res := d.client.Events(ctx, opts)
 	for {
 		select {
 		case <-ctx.Done():

@@ -2,7 +2,12 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"slices"
+	"strconv"
+	"time"
 
 	"github.com/moby/moby/client"
 )
@@ -64,4 +69,28 @@ func (d *Docker) Disk(ctx context.Context) (Disk, error) {
 		Volumes:    DiskUse{u.Volumes.TotalCount, u.Volumes.TotalSize, u.Volumes.Reclaimable},
 		BuildCache: DiskUse{u.BuildCache.TotalCount, u.BuildCache.TotalSize, u.BuildCache.Reclaimable},
 	}, nil
+}
+
+// echoes are events that only repeat what another one says: stopping a
+// container also reports kill, stop and a disconnect from each network.
+var echoes = map[string]bool{"kill": true, "stop": true, "connect": true, "disconnect": true, "tag": true}
+
+// RecentEvents returns up to limit events since then, newest first. Docker
+// itself only remembers the last few hundred.
+func (d *Docker) RecentEvents(ctx context.Context, since time.Time, limit int) ([]Event, error) {
+	recent := []Event{}
+	err := d.events(ctx, client.EventsListOptions{
+		Since: strconv.FormatInt(since.Unix(), 10),
+		Until: strconv.FormatInt(time.Now().Unix(), 10),
+	}, func(e Event) error {
+		if !echoes[e.Action] {
+			recent = append(recent, e)
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	slices.Reverse(recent)
+	return recent[:min(len(recent), limit)], nil
 }

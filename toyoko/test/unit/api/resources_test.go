@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -68,6 +69,10 @@ func (f *fakeNode) Host(context.Context) (node.Host, error) { return node.Host{N
 
 func (f *fakeNode) Disk(context.Context) (node.Disk, error) { return node.Disk{}, f.err }
 
+func (f *fakeNode) RecentEvents(context.Context, time.Time, int) ([]node.Event, error) {
+	return nil, f.err
+}
+
 func TestResourceActions(t *testing.T) {
 	id := "sha256:" + strings.Repeat("a", 64)
 	conflict := fmt.Errorf("x: %w", node.ErrConflict)
@@ -118,7 +123,7 @@ func TestResourceActions(t *testing.T) {
 func TestResourceLists(t *testing.T) {
 	// The UI maps over the lists; null would crash it.
 	h := newTestServer(t, &fakeNode{images: []node.Image{}})
-	for _, path := range []string{"/api/images", "/api/volumes", "/api/networks"} {
+	for _, path := range []string{"/api/images", "/api/volumes", "/api/networks", "/api/events/recent"} {
 		if code, body := getRaw(t, h, path); code != http.StatusOK || strings.TrimSpace(body) != "[]" {
 			t.Errorf("GET %s = %d %s, want []", path, code, body)
 		}

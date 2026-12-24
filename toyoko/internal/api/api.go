@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"time"
 
 	"toyoko/internal/node"
 	"toyoko/internal/projects"
@@ -38,6 +39,7 @@ type Node interface {
 	RemoveNetwork(ctx context.Context, id string) error
 	Host(ctx context.Context) (node.Host, error)
 	Disk(ctx context.Context) (node.Disk, error)
+	RecentEvents(ctx context.Context, since time.Time, limit int) ([]node.Event, error)
 }
 
 // Server serves the HTTP API.
@@ -74,6 +76,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/containers/{id}/stats", s.containerStats)
 	mux.HandleFunc("GET /api/containers/{id}/terminal", s.containerTerminal)
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("GET /api/events/recent", s.recentEvents)
 	mux.HandleFunc("GET /api/host", s.host)
 	mux.HandleFunc("GET /api/host/disk", s.disk)
 	mux.HandleFunc("GET /api/images", s.listImages)
