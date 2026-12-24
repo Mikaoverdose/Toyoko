@@ -5,7 +5,7 @@ One Go module, two binaries:
 - **`toyoko/toyoko-server`**: serves the web UI, handles login and hosts, and passes every other request on to the right agent. It never touches Docker.
 - **`toyoko/toyoko-agent`**: runs on each machine and is the only part that touches Docker. It connects out to the server over one WebSocket and answers the requests that come through it: Docker API calls, `docker compose`, events, logs, stats and terminals. It needs the `docker` command with the compose plugin.
 
-Each has its own `internal/` folder, so neither can import the other's code. What they share is in the `internal/` next to this file: `protocol` (their connection), `sqlite` and `datadir`. Tests are in `test/` folders beside the code they test.
+Their code is in `internal/server` and `internal/agent`, which must not import each other (`test/separation_test.go` checks that). The rest of `internal/` is shared: `protocol` (their connection), `sqlite` and `datadir`. All tests are in `test/`.
 
 ```bash
 go run ./toyoko/toyoko-server   # in one terminal

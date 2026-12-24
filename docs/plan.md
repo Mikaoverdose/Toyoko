@@ -130,7 +130,7 @@ Feature checklist, based on what Portainer CE and Arcane offer for a single Dock
 
 ### Phase 8 — Multiple hosts (agents) ✅
 
-- Move `internal/node` into `toyoko-agent` (same module, `toyoko/toyoko/toyoko-agent`); new layout: each binary gets its own `internal/`, shared message types in `internal/protocol`.
+- Move `internal/node` into `toyoko-agent` (same module, `toyoko/toyoko/toyoko-agent`); new layout: `internal/server` and `internal/agent`, kept apart by a test, and their connection in `internal/protocol`.
 - Agent connects out over WebSocket (TLS) with a per-host join token; reconnects with backoff; tokens revocable; server tracks hosts as online / offline.
 - Hosts page (new design needed): list, status, Docker version, CPU / memory, "add host" showing the install command with its token; host switcher in the header.
 - Every API call, stream and project is scoped to a host.
