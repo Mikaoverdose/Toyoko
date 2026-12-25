@@ -11,8 +11,8 @@ services:
     image: ghcr.io/mikaoverdose/toyoko-server:latest
     restart: unless-stopped
     # Plain HTTP, so only this machine may connect. Docker opens ports past
-    # most firewalls: don't change this to 8080:8080, use the https profile.
-    ports: ["127.0.0.1:8080:8080"]
+    # most firewalls: keep the 127.0.0.1 and put an HTTPS proxy in front.
+    ports: ["127.0.0.1:${TOYOKO_PORT:-8080}:8080"]
     volumes:
       - data:/data
       - token:/token
@@ -33,17 +33,6 @@ services:
       - /opt/toyoko:/opt/toyoko
       - token:/token:ro
 
-  caddy:
-    image: caddy:2-alpine
-    profiles: [https]
-    restart: unless-stopped
-    depends_on: [server]
-    command: caddy reverse-proxy --from ${TOYOKO_DOMAIN:-localhost} --to server:8080
-    ports: ["80:80", "443:443"]
-    volumes:
-      - caddy:/data
-
 volumes:
   data:
   token:
-  caddy:

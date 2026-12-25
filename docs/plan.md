@@ -11,7 +11,7 @@ Part 1 is done (Phases 0–8). Part 2 (GitOps) has not been started.
 - **Web:** login, Hosts, Settings, and per host: Dashboard, Applications, Containers, Images, Volumes, Networks and Repositories. The host is in the URL (`#/h/<host>/…`). Pages refresh from Docker events; only the host list and Docker's health are polled. The Sync dialog and Repositories wait for Part 2. Zustand is installed but not used yet.
 - **Toyoko server:** login, hosts and tokens, the embedded UI, and a reverse proxy from `/api/hosts/{host}/…` to that host's agent.
 - **Toyoko agent:** the whole Docker side: containers, compose projects, images, volumes, networks, update checks, and its own SQLite database.
-- **Packaging:** `Dockerfile` (server and agent images), `deploy/` (compose file with optional HTTPS through Caddy, and its settings), CI, and a release workflow for version tags.
+- **Packaging:** `Dockerfile` (server and agent images), `deploy/` (compose file and its settings), CI, and a release workflow for version tags.
 - **Data model:** `web/src/types/`. An "application" is a compose project (`com.docker.compose.project` label).
 
 ---

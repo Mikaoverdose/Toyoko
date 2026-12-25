@@ -27,9 +27,9 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your
 
 ### HTTPS
 
-Point a domain at the machine and open ports 80 and 443. In `.env`, remove the `#` from the two HTTPS lines and fill in your domain, then run `docker compose up -d` again. The included Caddy gets a certificate by itself.
+Put your own reverse proxy (Nginx, Caddy, Traefik, a tunnel) in front of `127.0.0.1:8080`. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`. If the proxy is a container, add it to the `toyoko_default` network and use `server:8080`.
 
-Your own reverse proxy works too. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`.
+If port 8080 is taken, change `TOYOKO_PORT` in `.env`.
 
 ## Add another machine
 
