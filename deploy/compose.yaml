@@ -1,19 +1,14 @@
-# Runs Toyoko and manages the machine it runs on. See README.md.
+# Runs Toyoko and manages the machine it runs on. You need only this file, and
+# .env.example saved as .env. See https://github.com/Mikaoverdose/Toyoko.
 #
 #   docker compose up -d
 #   docker compose exec server cat /data/initial-password
-#
-# For HTTPS, with a domain that points to this machine, put this in .env first:
-#
-#   COMPOSE_PROFILES=https
-#   TOYOKO_DOMAIN=toyoko.example.com
 
 name: toyoko
 
 services:
   server:
     image: ghcr.io/mikaoverdose/toyoko-server:latest
-    build: { context: ., target: server }
     restart: unless-stopped
     # Plain HTTP, so only this machine may connect. Docker opens ports past
     # most firewalls: don't change this to 8080:8080, use the https profile.
@@ -24,7 +19,6 @@ services:
 
   agent:
     image: ghcr.io/mikaoverdose/toyoko-agent:latest
-    build: { context: ., target: agent }
     restart: unless-stopped
     depends_on: [server]
     environment:

@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag like v1.0.0 publishes the images that compose.yaml and the
+# Pushing a tag like v1.0.0 publishes the images that deploy/ and the
 # install command in the UI use.
 on:
   push:

@@ -3,3 +3,4 @@
 /toyoko/toyoko-agent
 /toyoko/internal/server/web/dist/*
 !/toyoko/internal/server/web/dist/.gitkeep
+/deploy/.env

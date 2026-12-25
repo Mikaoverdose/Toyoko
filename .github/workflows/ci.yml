@@ -48,4 +48,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose build
+      - run: docker build --target server .
+      - run: docker build --target agent .
+      - run: docker compose -f deploy/compose.yaml config -q

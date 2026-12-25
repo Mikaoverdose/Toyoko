@@ -8,11 +8,12 @@ A web UI for Docker on one or more machines: compose apps, containers, logs, ter
 
 ## Install
 
-You need Docker with the compose plugin on a Linux machine, and one file from this repository, not the code:
+You need Docker with the compose plugin on a Linux machine, and the two files in [`deploy/`](deploy), not the code:
 
 ```bash
 mkdir toyoko && cd toyoko
-curl -fsSLO https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/deploy/compose.yaml
+curl -fsSL -o .env https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/deploy/.env.example
 docker compose up -d
 ```
 
@@ -26,12 +27,7 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your
 
 ### HTTPS
 
-Point a domain at the machine, open ports 80 and 443, and start the included Caddy, which gets a certificate by itself. Saved in `.env`, these settings also apply to every later `docker compose` command:
-
-```bash
-printf 'COMPOSE_PROFILES=https\nTOYOKO_DOMAIN=toyoko.example.com\n' > .env
-docker compose up -d
-```
+Point a domain at the machine and open ports 80 and 443. In `.env`, remove the `#` from the two HTTPS lines and fill in your domain, then run `docker compose up -d` again. The included Caddy gets a certificate by itself.
 
 Your own reverse proxy works too. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`.
 
@@ -66,7 +62,13 @@ docker pull ghcr.io/mikaoverdose/toyoko-agent:latest && docker rm -f toyoko-agen
 
 Pushing a tag like `v1.0.0` builds both images and publishes them to GitHub's registry. The install steps above need at least one release. If a machine isn't allowed to download the images, make both packages public in their settings on GitHub.
 
-To run the code as it is, without a release, use `docker compose up -d --build` in a clone.
+To run the code as it is, without a release, build both images in a clone first:
+
+```bash
+docker build --target server -t ghcr.io/mikaoverdose/toyoko-server:latest .
+docker build --target agent -t ghcr.io/mikaoverdose/toyoko-agent:latest .
+cd deploy && docker compose up -d
+```
 
 ## Development
 
