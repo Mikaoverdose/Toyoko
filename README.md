@@ -27,7 +27,18 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your
 
 ### HTTPS
 
-Put your own reverse proxy (Nginx, Caddy, Traefik, a tunnel) in front of `127.0.0.1:8080`. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`. If the proxy is a container, add it to the `toyoko_default` network and use `server:8080`.
+Either way, you need a domain that points to this machine.
+
+**With your own certificate.** Next to `compose.yaml`, make a folder `certs` with `cert.pem` (the full chain) and `key.pem`. The server runs as user 1000 and has to be able to read both:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/deploy/compose.https.yaml
+sudo chown -R 1000 certs && sudo chmod 400 certs/key.pem
+```
+
+Remove the `#` before `COMPOSE_FILE` in `.env` and run `docker compose up -d`. The UI is then at `https://your-domain`, open to every network this machine is on. When you renew the certificate, replace the two files; no restart needed. It has to be one that other machines trust, such as Let's Encrypt: agents refuse a self-signed one.
+
+**With a reverse proxy.** Put your own (Nginx, Caddy, Traefik, a tunnel) in front of `127.0.0.1:8080`. It has to pass on the `Host` header and WebSockets, and set `X-Forwarded-Proto` and `X-Forwarded-For`. If the proxy is a container, add it to the `toyoko_default` network and use `server:8080`.
 
 If port 8080 is taken, change `TOYOKO_PORT` in `.env`.
 

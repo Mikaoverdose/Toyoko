@@ -1,0 +1,12 @@
+# Adds HTTPS with your own certificate to compose.yaml. Turn it on with
+# COMPOSE_FILE in .env, and put cert.pem and key.pem in a folder named certs.
+
+services:
+  server:
+    ports: ["${TOYOKO_HTTPS_PORT:-443}:8443"]
+    environment:
+      TOYOKO_TLS_CERT: /certs/cert.pem
+      TOYOKO_TLS_KEY: /certs/key.pem
+    volumes:
+      # The folder, not the files: a renewed file would not show up otherwise.
+      - ./certs:/certs:ro
