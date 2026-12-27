@@ -30,7 +30,7 @@ COPY --from=build-server /out/toyoko-server /usr/local/bin/
 USER toyoko
 ENV TOYOKO_ADDR=:8080 TOYOKO_DATA_DIR=/data TOYOKO_LOCAL_TOKEN_FILE=/token/local-agent-token
 VOLUME /data
-EXPOSE 8080
+EXPOSE 8080 8443
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO /dev/null http://127.0.0.1:8080/api/health
 ENTRYPOINT ["toyoko-server"]
 

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -56,6 +57,10 @@ func run(log *slog.Logger, args []string) error {
 		}
 		return fmt.Errorf("unknown arguments %q; the only command is reset-password", args)
 	}
+	tlsConfig, err := cfg.TLS()
+	if err != nil {
+		return err
+	}
 	registry := hosts.New(db, log)
 	defer registry.Close()
 	if err := registry.AddLocal(ctx, cfg.LocalTokenFile); err != nil {
@@ -69,9 +74,24 @@ func run(log *slog.Logger, args []string) error {
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		// No WriteTimeout: prune and disk usage can take minutes.
+		TLSConfig: tlsConfig,
 	}
 
-	serveErr := make(chan error, 1)
+	listeners := 1
+	serveErr := make(chan error, 2)
+	if tlsConfig != nil {
+		// Next to plain HTTP, not instead of it: the agent on this machine
+		// connects by a name that no certificate covers.
+		ln, err := net.Listen("tcp", cfg.TLSAddr)
+		if err != nil {
+			return err
+		}
+		listeners++
+		go func() {
+			log.Info("listening for https", slog.String("addr", cfg.TLSAddr))
+			serveErr <- srv.ServeTLS(ln, "", "")
+		}()
+	}
 	go func() {
 		log.Info("listening", slog.String("addr", cfg.Addr), slog.String("data", cfg.DataDir))
 		serveErr <- srv.ListenAndServe()
@@ -89,8 +109,10 @@ func run(log *slog.Logger, args []string) error {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return err
 	}
-	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
-		return err
+	for range listeners {
+		if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
 	}
 	return nil
 }

@@ -30,6 +30,8 @@ Both read environment variables.
 | --- | --- | --- | --- |
 | `TOYOKO_DATA_DIR` | both | `toyoko` in the user's config directory | Databases, and the agent's compose projects |
 | `TOYOKO_ADDR` | server | `127.0.0.1:8080` | Where to listen, over plain HTTP |
+| `TOYOKO_TLS_CERT`, `TOYOKO_TLS_KEY` | server | | Certificate and key files (PEM). With both set, it serves HTTPS too |
+| `TOYOKO_TLS_ADDR` | server | `:8443` | Where to listen for HTTPS |
 | `TOYOKO_LOCAL_TOKEN_FILE` | server | `local-agent-token` in the data directory | Where to leave the token for the agent on this machine |
 | `TOYOKO_AGENT_IMAGE` | server | `ghcr.io/mikaoverdose/toyoko-agent:latest` | Image in the "Add host" command |
 | `TOYOKO_SERVER` | agent | `http://127.0.0.1:8080` | The server's address |
