@@ -12,6 +12,7 @@ Best practices for the Toyoko tech stack, collected from official docs and well-
 | State | TanStack Query v5 (server state), Zustand v5 (client/UI state) |
 | Visuals | `@xyflow/react` (graph), `elkjs` (auto layout), `@xterm/xterm` (terminal), `uplot` (time-series charts) |
 | Lint | oxlint (`web/.oxlintrc.json`) |
+| Format | Biome, formatter only (`web/biome.json`) |
 
 Dev setup: Vite proxies `/api` (including WebSockets) to the Go server on `:8080`.
 
