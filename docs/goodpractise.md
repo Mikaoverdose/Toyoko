@@ -103,7 +103,7 @@ One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) a
 
 ### Tooling
 - Use **pnpm** only (there is a `pnpm-lock.yaml`). Don't commit an `package-lock.json`/`yarn.lock`.
-- Run `pnpm lint` (oxlint) and `pnpm build` (`tsc -b && vite build`) before calling frontend work done.
+- Run `pnpm format:check` (Biome; `pnpm format` fixes it), `pnpm lint` (oxlint) and `pnpm build` (`tsc -b && vite build`) before calling frontend work done.
 
 ---
 
@@ -187,7 +187,7 @@ One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) a
 - Never commit secrets, `.env` files, or build outputs (`toyoko/toyoko-server`, `toyoko/toyoko-agent`, `web/dist`, `toyoko/internal/server/web/dist`).
 - Before marking work done:
   - Go: `cd toyoko && gofmt -l . ../test && go vet ./... && go build ./... && cd ../test && go vet ./... && go test -count=1 ./...`
-  - Frontend: `cd web && pnpm lint && pnpm build`
+  - Frontend: `cd web && pnpm format:check && pnpm lint && pnpm build`
 
 ---
 
