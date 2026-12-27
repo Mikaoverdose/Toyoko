@@ -16,14 +16,14 @@ import (
 func TestServerAndAgentStaySeparate(t *testing.T) {
 	const server, agent = "toyoko/internal/server", "toyoko/internal/agent"
 	forbidden := map[string][]string{
-		"../toyoko/toyoko-server": {agent},
-		"../internal/server":      {agent},
-		"../toyoko/toyoko-agent":  {server},
-		"../internal/agent":       {server},
+		"../toyoko/toyoko/toyoko-server": {agent},
+		"../toyoko/internal/server":      {agent},
+		"../toyoko/toyoko/toyoko-agent":  {server},
+		"../toyoko/internal/agent":       {server},
 		// Shared code would carry one into the other.
-		"../internal/protocol": {server, agent},
-		"../internal/sqlite":   {server, agent},
-		"../internal/datadir":  {server, agent},
+		"../toyoko/internal/protocol": {server, agent},
+		"../toyoko/internal/sqlite":   {server, agent},
+		"../toyoko/internal/datadir":  {server, agent},
 	}
 	for dir, prefixes := range forbidden {
 		files := 0

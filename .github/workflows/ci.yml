@@ -19,11 +19,17 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: toyoko/go.mod
-          cache-dependency-path: toyoko/go.sum
-      - run: test -z "$(gofmt -l .)"
+          cache-dependency-path: |
+            toyoko/go.sum
+            test/go.sum
+      - run: test -z "$(gofmt -l . ../test)"
+      - run: go vet ./...
       - run: go vet ./... && go vet -tags integration ./...
-      - run: go test -race ./...
-      - run: docker pull -q redis:alpine && go test -tags integration ./test/agent/integration
+        working-directory: test
+      - run: go test -race -count=1 ./...
+        working-directory: test
+      - run: docker pull -q redis:alpine && go test -tags integration ./agent/integration
+        working-directory: test
 
   web:
     runs-on: ubuntu-latest

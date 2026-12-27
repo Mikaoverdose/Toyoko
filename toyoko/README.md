@@ -5,7 +5,7 @@ One Go module, two binaries:
 - **`toyoko/toyoko-server`**: serves the web UI, handles login and hosts, and passes every other request on to the right agent. It never touches Docker.
 - **`toyoko/toyoko-agent`**: runs on each machine and is the only part that touches Docker. It connects out to the server over one WebSocket and answers the requests that come through it: Docker API calls, `docker compose`, events, logs, stats and terminals. It needs the `docker` command with the compose plugin.
 
-Their code is in `internal/server` and `internal/agent`, which must not import each other (`test/separation_test.go` checks that). The rest of `internal/` is shared: `protocol` (their connection), `sqlite` and `datadir`. All tests are in `test/`.
+Their code is in `internal/server` and `internal/agent`, which must not import each other (`../test/separation_test.go` checks that). The rest of `internal/` is shared: `protocol` (their connection), `sqlite` and `datadir`. All tests are in `../test`, a Go module of their own named `toyoko/test`: Go only lets import paths under `toyoko/` use `internal/`. After changing dependencies here, run `go mod tidy` there too. Keep `-count=1`: Go's test cache does not see `separation_test.go` reading files outside its module, so it could repeat an old pass.
 
 ```bash
 go run ./toyoko/toyoko-server   # in one terminal
@@ -16,8 +16,10 @@ pnpm --dir ../web dev           # the UI, at http://localhost:5173
 The agent finds the server on the same machine by itself. The first password is in `initial-password` in the data directory.
 
 ```bash
-gofmt -l . && go vet ./... && go test -race ./...
-go test -tags integration ./test/agent/integration  # needs Docker and the redis:alpine image
+gofmt -l . ../test && go vet ./...
+cd ../test
+go vet ./... && go test -race -count=1 ./...
+go test -tags integration ./agent/integration  # needs Docker and the redis:alpine image
 ```
 
 ## Settings

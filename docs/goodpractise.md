@@ -19,7 +19,7 @@ Dev setup: Vite proxies `/api` (including WebSockets) to the Go server on `:8080
 
 ## 1. Go: Toyoko server and agent (`toyoko/`)
 
-One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) and `toyoko/toyoko-agent` (runs on each VPS and is the only part that talks to Docker). Their code lives in `internal/server` and `internal/agent`, which must not import each other; the rest of `internal/` is shared. All tests live in `test/`.
+One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) and `toyoko/toyoko-agent` (runs on each VPS and is the only part that talks to Docker). Their code lives in `internal/server` and `internal/agent`, which must not import each other; the rest of `internal/` is shared. All tests live in `test/` at the repo root, in their own module `toyoko/test`.
 
 ### HTTP server
 - **Use an explicit `http.Server` with timeouts**, not bare `http.ListenAndServe`. At minimum set `ReadHeaderTimeout` (protects against slowloris), plus `ReadTimeout` and `IdleTimeout`. Leave `WriteTimeout` at 0 (or handle per-route) for long-lived routes such as log streaming, exec/terminal WebSockets and event streams, because a global write timeout will cut them off.
@@ -185,7 +185,7 @@ One Go module with two binaries: `toyoko/toyoko-server` (web UI, login, hosts) a
 - Small, focused commits with a prefix: `feat:`, `fix:`, `add:`, `del:`, `chore:`, `style:`, `docs:`, `refactor:`, `test:`.
 - Never commit secrets, `.env` files, or build outputs (`toyoko/toyoko-server`, `toyoko/toyoko-agent`, `web/dist`, `toyoko/internal/server/web/dist`).
 - Before marking work done:
-  - Go: `cd toyoko && gofmt -l . && go vet ./... && go build ./... && go test ./...`
+  - Go: `cd toyoko && gofmt -l . ../test && go vet ./... && go build ./... && cd ../test && go vet ./... && go test -count=1 ./...`
   - Frontend: `cd web && pnpm lint && pnpm build`
 
 ---
