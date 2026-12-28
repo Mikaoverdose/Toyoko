@@ -20,14 +20,14 @@ Part 1 is done (Phases 0–8). Part 2 (GitOps) has not been started.
 
 Feature checklist, based on what Portainer CE and Arcane offer for a single Docker host and for multiple hosts. Kubernetes, Swarm, and Portainer's paid-tier features are not included.
 
-Stopping, killing, pausing, removing, taking down and pruning were built in Phases 2, 4 and 5 and then taken out on purpose (2026-12-28): Toyoko should not be able to take anything away. The phases below still describe them.
+Stopping, killing, pausing, removing, taking down and pruning were built in Phases 2, 4 and 5 and then taken out on purpose (2026-12-28): Toyoko should not be able to take anything away. Deleting unused images came back the same day, as the only exception. The phases below still describe them.
 
 | Area | Features |
 | --- | --- |
 | Dashboard | Host info (Docker version, OS, CPU / memory / disk), counts of running / stopped / unhealthy containers, disk usage (`system df`), recent events |
 | Containers | List all containers (compose and standalone), filter / search; start, restart, unpause; logs (follow, search, download); live CPU / memory / network stats; terminal (exec); inspect |
 | Compose projects | List projects with health; create from a compose editor (with `.env`); edit and redeploy; up / restart / pull; resource map (already built); adopt projects started outside Toyoko |
-| Images | List with size and "in use"; pull; check for newer versions of the same tag |
+| Images | List with size and "in use"; pull; delete unused; check for newer versions of the same tag |
 | Volumes | List with size and "in use"; create |
 | Networks | List; create; see which containers are attached |
 | Hosts | Several VPSes through `toyoko-agent`, with online / offline status and a host switcher |
@@ -62,7 +62,7 @@ Stopping, killing, pausing, removing, taking down and pruning were built in Phas
 
 ### Safety
 
-- The Docker socket is root-equivalent. Everything needs the login, the server binds to `127.0.0.1` unless told otherwise, agents refuse plain HTTP to another machine, and Toyoko offers no action to stop or delete anything on a machine.
+- The Docker socket is root-equivalent. Everything needs the login, the server binds to `127.0.0.1` unless told otherwise, agents refuse plain HTTP to another machine, and Toyoko offers no action to stop or delete anything on a machine, except images that no container uses.
 
 ---
 

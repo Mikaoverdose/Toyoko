@@ -68,7 +68,7 @@ docker pull ghcr.io/mikaoverdose/toyoko-agent:latest && docker rm -f toyoko-agen
 
 - Compose files made in the UI are in `/opt/toyoko/projects` on the machine they run on. Back that folder up, along with the server's `toyoko_data` volume.
 - To **adopt** an app that was started outside Toyoko, its agent has to see the app's folder. Mount it at the same path, e.g. `-v /srv/blog:/srv/blog`.
-- Toyoko has no buttons to stop, pause, kill or delete containers, apps, images, volumes or networks, so a wrong click can't take anything away. Use the `docker` command on the machine for that. Restart, Deploy, Edit compose and the terminal still change what runs.
+- Toyoko has no buttons to stop, pause, kill or delete containers, apps, volumes or networks, so a wrong click can't take them away. It can delete images, but only those that no container uses. For anything else use the `docker` command on the machine. Restart, Deploy, Edit compose and the terminal still change what runs.
 - Don't restart or deploy the `toyoko` app from inside Toyoko: that stops the agent halfway. Use `docker compose` for it.
 - Lost the username or password? `docker compose exec server toyoko-server reset-password` makes a new one in `/data/initial-password`, for the username `admin`.
 
