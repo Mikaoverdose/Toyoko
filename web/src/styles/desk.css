@@ -610,11 +610,16 @@ h2 {
     padding: 10px;
 }
 
+.graph-missing {
+    padding: 4px 8px 12px;
+    color: var(--color-degraded);
+}
+
 .graph-canvas {
     --xy-edge-stroke: var(--color-deep);
     --xy-edge-stroke-width: 2;
     min-height: 360px;
-    height: 550px;
+    height: clamp(550px, var(--graph-height), 900px);
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-node);
@@ -647,6 +652,16 @@ h2 {
 .graph-node-application,
 .graph-node-network {
     background: var(--color-fill);
+}
+.graph-node-volume {
+    background: var(--color-volume-bg);
+}
+.graph-node-volume .small-icon {
+    background: var(--color-surface);
+}
+.graph-node-volume .small-icon,
+.graph-node-volume .graph-node-kind {
+    color: var(--color-volume);
 }
 .graph-node[aria-pressed="true"] {
     outline: 3px solid var(--color-accent);
