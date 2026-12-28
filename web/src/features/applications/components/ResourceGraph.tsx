@@ -36,7 +36,11 @@ type GraphNode = Node<
     'sticker'
 >;
 
-const fitOptions = { padding: '5%', maxZoom: 1.05 } satisfies FitViewOptions;
+// The bottom leaves room for the zoom buttons.
+const fitOptions = {
+    padding: { x: '4%', top: '5%', bottom: '72px' },
+    maxZoom: 1.05,
+} satisfies FitViewOptions;
 const gap = 80;
 const nodeHeight = 64;
 const kindNames = {
