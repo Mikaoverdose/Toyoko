@@ -217,9 +217,6 @@ func TestOneOperationAtATime(t *testing.T) {
 	if _, err := f.Start(t.Context(), "blog", "restart"); !errors.Is(err, projects.ErrConflict) {
 		t.Errorf("second operation = %v, want ErrConflict", err)
 	}
-	if _, err := f.Delete(t.Context(), "blog", false); !errors.Is(err, projects.ErrConflict) {
-		t.Errorf("delete while running = %v, want ErrConflict", err)
-	}
 	files, _ := f.Files(t.Context(), "blog")
 	if err := f.Update(t.Context(), "blog", files); !errors.Is(err, projects.ErrConflict) {
 		t.Errorf("save while running = %v, want ErrConflict", err)
@@ -331,49 +328,17 @@ func TestCloseInterruptsAndRecords(t *testing.T) {
 	}
 }
 
-func TestDeleteKeepsData(t *testing.T) {
+func TestAppsCantBeTakenDown(t *testing.T) {
+	// Toyoko must not be able to take an app away.
 	f := setup(t, &fakeNode{})
 	f.create(t, "blog")
-	f.create(t, "shop")
-	data := filepath.Join(f.dir, "blog", "data", "db.sqlite")
-	write(t, data, "precious")
-	for name, volumes := range map[string]bool{"blog": false, "shop": true} {
-		op, err := f.Delete(t.Context(), name, volumes)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got, output := f.finish(t, op.ID); got.Status != store.Succeeded {
-			t.Fatalf("delete %s failed: %s", name, output)
+	for _, action := range []string{"down", "delete", "stop", "kill", "rm"} {
+		if _, err := f.Start(t.Context(), "blog", action); !errors.Is(err, projects.ErrNotFound) {
+			t.Errorf("%s = %v, want it refused", action, err)
 		}
 	}
-	if !exists(data) || exists(filepath.Join(f.dir, "blog", ".env")) {
-		t.Error("deleting must keep the app's data and remove Toyoko's own files")
-	}
-	if exists(filepath.Join(f.dir, "shop")) {
-		t.Error("an empty project folder was left behind")
-	}
-	// Volumes are the user's data; they may only go when asked for.
-	for _, call := range f.node.calls {
-		if strings.Contains(call, "--volumes") != strings.Contains(call, "shop") {
-			t.Errorf("wrong volume handling: %s", call)
-		}
-	}
-	if list, _ := f.List(t.Context()); len(list) != 0 {
-		t.Errorf("projects = %v, want none", list)
-	}
-	f.create(t, "blog") // the name is free again
-}
-
-func TestFailedDeleteKeepsProject(t *testing.T) {
-	f := setup(t, &fakeNode{run: func(context.Context, io.Writer) error { return errors.New("docker is down") }})
-	f.create(t, "blog")
-	op, err := f.Delete(t.Context(), "blog", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.finish(t, op.ID)
-	if _, err := f.Files(t.Context(), "blog"); err != nil {
-		t.Errorf("files after a failed delete: %v; its containers may still run, so it must stay manageable", err)
+	if len(f.node.calls) != 0 {
+		t.Errorf("compose ran: %v", f.node.calls)
 	}
 }
 
@@ -406,7 +371,7 @@ func TestAdopt(t *testing.T) {
 			t.Errorf("adopt %s = %v, want %v", name, err, kind)
 		}
 	}
-	if _, err := f.Start(t.Context(), "app", "down"); !errors.Is(err, projects.ErrNotFound) {
+	if _, err := f.Start(t.Context(), "app", "restart"); !errors.Is(err, projects.ErrNotFound) {
 		t.Errorf("action before adopting = %v, want it refused", err)
 	}
 
@@ -420,14 +385,6 @@ func TestAdopt(t *testing.T) {
 	f.finish(t, op.ID)
 	if want := file + ": up --detach --remove-orphans"; f.node.calls[0] != want {
 		t.Errorf("compose ran %q, want %q in the app's own folder", f.node.calls[0], want)
-	}
-	op, err = f.Delete(t.Context(), "app", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.finish(t, op.ID)
-	if !exists(file) {
-		t.Error("deleting an adopted app removed the user's own compose file")
 	}
 }
 

@@ -5,7 +5,6 @@ import { hostPath } from '../../../api/client';
 import { hostKey } from '../../../api/queries';
 import { openStream } from '../../../api/socket';
 import { useHost } from '../../../hooks/useHost';
-import { hostLink } from '../../../routes/paths';
 import type { Operation, OperationMessage } from '../../../types/app.types';
 import { formatWhen, operationLabels } from '../../../utils/format';
 
@@ -24,7 +23,6 @@ export default function OperationOutput({ id, onClose }: { id: number; onClose: 
     const box = useRef<HTMLPreElement>(null);
 
     useEffect(() => {
-        let sawRunning = false;
         const stream = openStream(hostPath(host, 'operations', String(id), 'output'), {
             onOpen: () => {
                 setOutput('');
@@ -34,17 +32,7 @@ export default function OperationOutput({ id, onClose }: { id: number; onClose: 
                 const message = JSON.parse(data) as OperationMessage;
                 setOperation(message.operation);
                 setOutput((current) => current + message.output);
-                if (message.operation.status === 'running') {
-                    sawRunning = true;
-                    return;
-                }
-                if (
-                    message.operation.action === 'delete' &&
-                    message.operation.status === 'succeeded' &&
-                    sawRunning
-                ) {
-                    window.location.hash = hostLink(host);
-                }
+                if (message.operation.status === 'running') return;
                 // It just ended, which Docker events don't report.
                 void queryClient.invalidateQueries({ queryKey: hostKey(host) });
             },

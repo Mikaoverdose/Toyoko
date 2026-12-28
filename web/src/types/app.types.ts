@@ -103,13 +103,14 @@ export type Application = {
     operation: Operation | null;
 };
 
-export type AppAction = 'up' | 'down' | 'restart' | 'pull' | 'update';
+export type AppAction = 'up' | 'restart' | 'pull' | 'update';
 
 // One compose command Toyoko ran on an app.
 export type Operation = {
     id: number;
     app: string;
-    action: AppAction | 'delete';
+    // Older versions could take apps down and delete them; the history still says so.
+    action: AppAction | 'down' | 'delete';
     status: 'running' | 'succeeded' | 'failed';
     startedAt: string;
     // Empty while it runs.

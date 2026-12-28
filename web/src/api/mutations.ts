@@ -54,13 +54,6 @@ export function runAppAction(host: string, id: string, action: AppAction) {
     return sendJson<Operation>('POST', hostPath(host, 'apps', id, action));
 }
 
-export function deleteApp(host: string, id: string, { volumes }: { volumes: boolean }) {
-    return sendJson<Operation>(
-        'DELETE',
-        `${hostPath(host, 'apps', id)}?${new URLSearchParams({ volumes: String(volumes) })}`,
-    );
-}
-
 // force also removes an image that a stopped container uses.
 export function removeImage(host: string, id: string, { force }: { force: boolean }) {
     return sendJson<void>(

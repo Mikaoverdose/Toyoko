@@ -55,14 +55,13 @@ var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 // would keep running unseen.
 var (
 	up   = []string{"up", "--detach", "--remove-orphans"}
-	down = []string{"down", "--remove-orphans"}
 	pull = []string{"pull", "--ignore-buildable"}
 )
 
 // actions maps what the API offers to the compose commands it runs in turn.
+// None of them takes an app down or deletes it, on purpose.
 var actions = map[string][][]string{
 	"up":      {up},
-	"down":    {down},
 	"restart": {{"restart"}},
 	"pull":    {pull},
 	"update":  {pull, up},
@@ -243,7 +242,7 @@ func (m *Manager) Update(ctx context.Context, name string, files Files) error {
 	return writeFiles(p.Dir, p.File, files.Compose, files.Env)
 }
 
-// Start runs up, down, restart, pull or update on a project in the background.
+// Start runs up, restart, pull or update on a project in the background.
 func (m *Manager) Start(ctx context.Context, name, action string) (store.Operation, error) {
 	commands, ok := actions[action]
 	if !ok {
@@ -253,29 +252,7 @@ func (m *Manager) Start(ctx context.Context, name, action string) (store.Operati
 	if err != nil {
 		return store.Operation{}, err
 	}
-	return m.start(ctx, p, action, commands, nil)
-}
-
-// Delete takes a project down and then forgets it. Volumes, and everything
-// else in its folder, stay unless volumes is set, which removes the project's
-// named and anonymous volumes. An adopted project keeps its files.
-func (m *Manager) Delete(ctx context.Context, name string, volumes bool) (store.Operation, error) {
-	p, err := m.project(ctx, name)
-	if err != nil {
-		return store.Operation{}, err
-	}
-	args := down
-	if volumes {
-		args = append(args[:len(args):len(args)], "--volumes")
-	}
-	return m.start(ctx, p, "delete", [][]string{args}, func(ctx context.Context) error {
-		if !p.Adopted {
-			if err := removeFiles(p); err != nil {
-				return err
-			}
-		}
-		return m.store.RemoveProject(ctx, p.Name)
-	})
+	return m.start(ctx, p, action, commands)
 }
 
 // removeFiles deletes what Toyoko wrote. The folder itself goes only when it

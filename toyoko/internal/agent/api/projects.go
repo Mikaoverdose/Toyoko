@@ -100,7 +100,7 @@ func (s *Server) putCompose(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// appAction starts up, down, restart or pull and answers with the operation,
+// appAction starts up, restart, pull or update and answers with the operation,
 // whose output can then be streamed.
 func (s *Server) appAction(w http.ResponseWriter, r *http.Request) {
 	id, ok := appID(w, r)
@@ -108,28 +108,8 @@ func (s *Server) appAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	op, err := s.projects.Start(r.Context(), id, r.PathValue("action"))
-	s.operationResult(w, "start operation", op, err)
-}
-
-// deleteApp takes an app down and forgets it; ?volumes=true also removes its
-// volumes.
-func (s *Server) deleteApp(w http.ResponseWriter, r *http.Request) {
-	id, ok := appID(w, r)
-	if !ok {
-		return
-	}
-	volumes, err := queryBool(r, "volumes")
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "volumes must be true or false")
-		return
-	}
-	op, err := s.projects.Delete(r.Context(), id, volumes)
-	s.operationResult(w, "delete app", op, err)
-}
-
-func (s *Server) operationResult(w http.ResponseWriter, action string, op store.Operation, err error) {
-	if err != nil {
-		s.projectError(w, action, err)
+		s.projectError(w, "start operation", err)
 		return
 	}
 	writeJSON(w, http.StatusAccepted, apps.NewOperation(op))

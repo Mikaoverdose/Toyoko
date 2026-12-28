@@ -118,13 +118,6 @@ func TestProjectAgainstDocker(t *testing.T) {
 		t.Errorf("up with a broken entrypoint = %s:\n%s\nwant failed with Docker's reason", op.Status, output)
 	}
 
-	op, err = m.Delete(t.Context(), name, true)
-	if op, output := finish(t, m, op, err); op.Status != store.Succeeded {
-		t.Errorf("delete = %s:\n%s", op.Status, output)
-	}
-	if left := docker(t, "ps", "-aq", "--filter", "label="+node.ProjectLabel+"="+name); left != "" {
-		t.Errorf("containers left after delete: %s", left)
-	}
 }
 
 func TestAdoptAgainstDocker(t *testing.T) {

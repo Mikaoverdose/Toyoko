@@ -62,7 +62,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/apps", s.listApps)
 	mux.HandleFunc("POST /api/apps", s.createApp)
 	mux.HandleFunc("GET /api/apps/{id}", s.getApp)
-	mux.HandleFunc("DELETE /api/apps/{id}", s.deleteApp)
 	mux.HandleFunc("GET /api/apps/{id}/compose", s.getCompose)
 	mux.HandleFunc("PUT /api/apps/{id}/compose", s.putCompose)
 	mux.HandleFunc("POST /api/apps/{id}/adopt", s.adoptApp)

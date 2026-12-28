@@ -101,9 +101,7 @@ func TestProjectErrors(t *testing.T) {
 		{"too large", "POST", "/api/apps", map[string]string{"name": "x", "compose": strings.Repeat("#", 1<<20)}, 413},
 		// shop runs, but Toyoko does not manage it, so it stays read-only.
 		{"up unmanaged", "POST", "/api/apps/shop/up", nil, 404},
-		{"delete unmanaged", "DELETE", "/api/apps/shop", nil, 404},
 		{"unknown action", "POST", "/api/apps/shop/exec", nil, 404},
-		{"delete bad option", "DELETE", "/api/apps/shop?volumes=maybe", nil, 400},
 		{"invalid id", "PUT", "/api/apps/..x/compose", nil, 404},
 	}
 	for _, tt := range tests {
@@ -113,5 +111,13 @@ func TestProjectErrors(t *testing.T) {
 				t.Errorf("%s %s = %d %v, want %d with a message", tt.method, tt.path, code, body, tt.want)
 			}
 		})
+	}
+}
+
+func TestAppsCantBeDeleted(t *testing.T) {
+	// Toyoko must not be able to take an app away.
+	h := newTestServer(t, shopNode)
+	if rec := do(h, "DELETE", "/api/apps/shop?volumes=true", nil); rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("DELETE = %d, want 405", rec.Code)
 	}
 }

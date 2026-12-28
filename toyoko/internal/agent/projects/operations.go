@@ -19,9 +19,8 @@ func busy(op *liveOperation) error {
 }
 
 // start records an operation and runs its compose commands in the background,
-// one operation at a time per project. The first command that fails ends it;
-// after runs when all succeeded.
-func (m *Manager) start(ctx context.Context, p store.Project, action string, commands [][]string, after func(context.Context) error) (store.Operation, error) {
+// one operation at a time per project. The first command that fails ends it.
+func (m *Manager) start(ctx context.Context, p store.Project, action string, commands [][]string) (store.Operation, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.ctx.Err() != nil {
@@ -36,11 +35,11 @@ func (m *Manager) start(ctx context.Context, p store.Project, action string, com
 	}
 	live := &liveOperation{op: op, changed: make(chan struct{})}
 	m.running[p.Name] = live
-	m.wg.Go(func() { m.run(p, live, commands, after) })
+	m.wg.Go(func() { m.run(p, live, commands) })
 	return op, nil
 }
 
-func (m *Manager) run(p store.Project, live *liveOperation, commands [][]string, after func(context.Context) error) {
+func (m *Manager) run(p store.Project, live *liveOperation, commands [][]string) {
 	ctx, cancel := context.WithTimeout(m.ctx, operationTimeout)
 	defer cancel()
 	op := live.op
@@ -55,9 +54,6 @@ func (m *Manager) run(p store.Project, live *liveOperation, commands [][]string,
 	}
 	// From here on the result is recorded even while shutting down.
 	record := context.WithoutCancel(ctx)
-	if err == nil && after != nil {
-		err = after(record)
-	}
 	op.Status = store.Succeeded
 	if err != nil {
 		op.Status = store.Failed
