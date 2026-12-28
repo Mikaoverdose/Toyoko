@@ -1,5 +1,5 @@
 import type { AppAction, ComposeFiles, Operation } from '../types/app.types';
-import type { NewHostToken } from '../types/host.types';
+import type { NewHostToken, Pruned } from '../types/host.types';
 import { hostPath, sendJson } from './client';
 
 export function login(credentials: { username: string; password: string }) {
@@ -52,6 +52,11 @@ export function adoptApp(host: string, id: string) {
 // Starts compose in the background; follow the operation for its output.
 export function runAppAction(host: string, id: string, action: AppAction) {
     return sendJson<Operation>('POST', hostPath(host, 'apps', id, action));
+}
+
+// Deletes the images that no container uses; the others stay.
+export function pruneImages(host: string, ids: string[]) {
+    return sendJson<Pruned>('POST', hostPath(host, 'images', 'prune'), { ids });
 }
 
 export function createVolume(host: string, name: string) {

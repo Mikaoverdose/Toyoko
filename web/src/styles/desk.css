@@ -1480,6 +1480,22 @@ h2 {
     gap: 4px;
 }
 
+.prune-list {
+    display: grid;
+    gap: 6px;
+    max-height: min(320px, 40dvh);
+    overflow: auto;
+}
+.prune-list code {
+    min-width: 0;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+.prune-list .muted {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
 .inline-icon {
     display: inline;
     vertical-align: -2px;

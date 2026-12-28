@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Layers } from 'lucide-react';
-import { imagesQuery } from '../api/queries';
+import { pruneImages } from '../api/mutations';
+import { diskQuery, hostKey, imagesQuery } from '../api/queries';
 import UpdateChip from '../components/common/UpdateChip';
+import PruneDialog from '../features/resources/components/PruneDialog';
 import PullDialog from '../features/resources/components/PullDialog';
 import ResourcePage from '../features/resources/components/ResourcePage';
 import UsedBy from '../features/resources/components/UsedBy';
@@ -63,6 +65,7 @@ export default function ImagesPage({
     onClearSearch: () => void;
 }) {
     const host = useHost();
+    const queryClient = useQueryClient();
     const images = useQuery(imagesQuery(host));
     const list = images.data ?? [];
     const q = query.toLowerCase();
@@ -79,14 +82,27 @@ export default function ImagesPage({
             columns={['Name', 'Used by', 'Size', 'Created']}
             onClearSearch={query ? onClearSearch : undefined}
             actions={
-                <PullDialog
-                    trigger={
-                        <button className="button" type="button">
-                            <Download size={17} aria-hidden="true" />
-                            Pull image
-                        </button>
-                    }
-                />
+                <>
+                    <PruneDialog
+                        images={list.filter(({ usedBy }) => !usedBy.length)}
+                        onPrune={async (ids) => {
+                            const result = await pruneImages(host, ids);
+                            void queryClient.invalidateQueries({
+                                queryKey: diskQuery(host).queryKey,
+                            });
+                            await queryClient.invalidateQueries({ queryKey: hostKey(host) });
+                            return result;
+                        }}
+                    />
+                    <PullDialog
+                        trigger={
+                            <button className="button" type="button">
+                                <Download size={17} aria-hidden="true" />
+                                Pull image
+                            </button>
+                        }
+                    />
+                </>
             }
         >
             {shown.map((image) => (

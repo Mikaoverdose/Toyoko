@@ -71,6 +71,12 @@ export type Network = {
     containers: string[];
 };
 
+export type Pruned = {
+    deleted: number;
+    // IDs of what Docker refused to delete.
+    kept: string[];
+};
+
 export type PullProgress = {
     layer: string;
     status: string;
