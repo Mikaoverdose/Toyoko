@@ -53,7 +53,8 @@ const kindNames = {
     volume: 'volume',
 };
 const kindIcons = { application: LayoutGrid, network: NetworkIcon, volume: HardDrive };
-const edgeOptions = { type: 'smoothstep' };
+// The columns are too close for the default offset, which bends the lines.
+const edgeOptions = { type: 'smoothstep', pathOptions: { offset: 10 } };
 const nodeStates = {
     healthy: { icon: CircleCheck, className: 'text-healthy' },
     progressing: { icon: LoaderCircle, className: 'text-progressing' },
@@ -159,7 +160,7 @@ function buildGraph(
             subtitle: volume.anonymous
                 ? 'no name'
                 : users
-                  ? `used by ${plural(users, 'container')}`
+                  ? plural(users, 'container')
                   : 'not used',
             hint: volume.name,
         });
@@ -173,6 +174,12 @@ function buildGraph(
             subtitle: users ? plural(users, 'container') : 'not used',
             hint: item.name,
         });
+    }
+
+    // Something that containers share gets curves: straight lines would run
+    // over each other and seem to connect everything.
+    function connectShared(source: string, target: string) {
+        edges.push({ id: `${source}:${target}`, source, target, type: 'default' });
     }
 
     function connect(source: string, target: string, degraded = false) {
@@ -199,7 +206,7 @@ function buildGraph(
                   );
             const rows = Math.max(1, own.length);
             const y = (row + (rows - 1) / 2) * gap;
-            addNode(container.name, network ? 265 : 388, y, network ? 208 : 200, {
+            addNode(container.name, network ? 290 : 388, y, network ? 208 : 200, {
                 kind: 'container',
                 title: container.name,
                 // The check mark already says healthy.
@@ -212,7 +219,7 @@ function buildGraph(
                 onSelect,
             });
             if (!network) connect(serviceId, container.name, container.health === 'degraded');
-            own.forEach((volume, i) => addVolume(volume, 620, (row + i) * gap, 170));
+            own.forEach((volume, i) => addVolume(volume, 636, (row + i) * gap, 170));
             row += rows;
         }
         if (network) continue;
@@ -234,7 +241,7 @@ function buildGraph(
         joined.forEach((item, i) => {
             addNetwork(item, 0, (start + i) * gap, 192);
             for (const name of item.containers.filter((user) => names.has(user))) {
-                connect(`network-${item.name}`, name);
+                connectShared(`network-${item.name}`, name);
             }
         });
         return { nodes, edges, height: Math.max(row, joined.length) * gap };
@@ -248,7 +255,7 @@ function buildGraph(
     for (const volume of volumes) {
         if (placed.has(volume.name)) {
             for (const user of volume.usedBy.filter((name) => names.has(name))) {
-                connect(user, `volume-${volume.name}`);
+                connectShared(user, `volume-${volume.name}`);
             }
         } else if (volume.app === app.id) {
             addVolume(volume, 172, row * gap, 184);
