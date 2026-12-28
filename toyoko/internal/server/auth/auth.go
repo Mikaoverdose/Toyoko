@@ -1,4 +1,4 @@
-// Package auth is the login: one admin password, and a cookie per browser.
+// Package auth is the login: one account, and a cookie per browser.
 package auth
 
 import (
@@ -23,12 +23,15 @@ import (
 )
 
 var (
+	// ErrWrongPassword also stands for a wrong username: which of the two it
+	// was is nobody's business.
 	ErrWrongPassword = errors.New("wrong password")
 	ErrTooMany       = errors.New("too many attempts")
 	ErrTooShort      = fmt.Errorf("the password needs at least %d characters", minPassword)
 )
 
 const (
+	username    = "admin"
 	minPassword = 12
 	// SessionLength is how long a browser stays logged in.
 	SessionLength = 30 * 24 * time.Hour
@@ -100,9 +103,9 @@ func (m *Manager) Reset(ctx context.Context) error {
 	return nil
 }
 
-// Login checks the password and starts a session. address is who is asking.
-func (m *Manager) Login(ctx context.Context, address, password string) (token string, err error) {
-	if err := m.check(ctx, address, password); err != nil {
+// Login checks the username and password and starts a session. address is who is asking.
+func (m *Manager) Login(ctx context.Context, address, name, password string) (token string, err error) {
+	if err := m.check(ctx, address, name, password); err != nil {
 		return "", err
 	}
 	return m.startSession(ctx)
@@ -110,7 +113,7 @@ func (m *Manager) Login(ctx context.Context, address, password string) (token st
 
 // check counts the attempt before it hashes, so that attempts sent all at
 // once are limited too.
-func (m *Manager) check(ctx context.Context, address, password string) error {
+func (m *Manager) check(ctx context.Context, address, name, password string) error {
 	if !m.attempt(address) {
 		return ErrTooMany
 	}
@@ -128,7 +131,7 @@ func (m *Manager) check(ctx context.Context, address, password string) error {
 	if err != nil {
 		return err
 	}
-	if !ok {
+	if !ok || name != username {
 		return ErrWrongPassword
 	}
 	m.mu.Lock()
@@ -210,7 +213,7 @@ func (m *Manager) ChangePassword(ctx context.Context, address, current, next str
 	if len([]rune(next)) < minPassword {
 		return "", ErrTooShort
 	}
-	if err := m.check(ctx, address, current); err != nil {
+	if err := m.check(ctx, address, username, current); err != nil {
 		return "", err
 	}
 	hash, err := hashPassword(next)

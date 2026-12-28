@@ -2,8 +2,8 @@ import type { AppAction, ComposeFiles, Operation } from '../types/app.types';
 import type { NewHostToken, Pruned } from '../types/host.types';
 import { hostPath, sendJson } from './client';
 
-export function login(password: string) {
-    return sendJson<void>('POST', '/api/login', { password });
+export function login(credentials: { username: string; password: string }) {
+    return sendJson<void>('POST', '/api/login', credentials);
 }
 
 export function logout() {

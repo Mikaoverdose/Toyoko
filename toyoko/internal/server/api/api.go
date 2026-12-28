@@ -112,15 +112,16 @@ func (s *Server) requireLogin(next http.Handler) http.Handler {
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var body struct {
+		Username string `json:"username"`
 		Password string `json:"password"`
 	}
 	if !readBody(w, r, &body) {
 		return
 	}
 	address := clientAddress(r)
-	token, err := s.auth.Login(r.Context(), address, body.Password)
+	token, err := s.auth.Login(r.Context(), address, body.Username, body.Password)
 	if err != nil {
-		s.passwordError(w, address, http.StatusUnauthorized, err)
+		s.passwordError(w, address, http.StatusUnauthorized, "wrong username or password", err)
 		return
 	}
 	s.log.Info("login", slog.String("address", address))
@@ -153,7 +154,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	token, err := s.auth.ChangePassword(r.Context(), address, body.Current, body.New)
 	if err != nil {
 		// Not 401: the browser is still logged in.
-		s.passwordError(w, address, http.StatusBadRequest, err)
+		s.passwordError(w, address, http.StatusBadRequest, "wrong password", err)
 		return
 	}
 	s.log.Info("password changed", slog.String("address", address))
@@ -161,11 +162,11 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Server) passwordError(w http.ResponseWriter, address string, wrong int, err error) {
+func (s *Server) passwordError(w http.ResponseWriter, address string, status int, wrong string, err error) {
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
-		s.log.Warn("wrong password", slog.String("address", address))
-		writeError(w, wrong, "wrong password")
+		s.log.Warn(wrong, slog.String("address", address))
+		writeError(w, status, wrong)
 	case errors.Is(err, auth.ErrTooMany):
 		writeError(w, http.StatusTooManyRequests, "too many attempts, try again in 15 minutes")
 	case errors.Is(err, auth.ErrTooShort):

@@ -7,6 +7,7 @@ import Doodle from '../components/common/Doodle';
 
 export default function LoginPage() {
     const queryClient = useQueryClient();
+    const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const mutation = useMutation({
         mutationFn: login,
@@ -25,7 +26,7 @@ export default function LoginPage() {
                 className="sticker widget dialog-form"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    mutation.mutate(password);
+                    mutation.mutate({ username, password });
                 }}
             >
                 <Doodle motif="cat" className="host-cat" />
@@ -37,15 +38,20 @@ export default function LoginPage() {
                         <span className="highlight pop-word">Toyoko</span>
                     </h1>
                 </div>
-                {/* Password managers want to know whose password it is. */}
-                <input
-                    type="text"
-                    name="username"
-                    autoComplete="username"
-                    value="admin"
-                    readOnly
-                    hidden
-                />
+                <label>
+                    Username
+                    <input
+                        type="text"
+                        name="username"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={username}
+                        required
+                        autoFocus
+                        onChange={(event) => setUsername(event.target.value)}
+                    />
+                </label>
                 <label>
                     Password
                     <input
@@ -53,7 +59,6 @@ export default function LoginPage() {
                         autoComplete="current-password"
                         value={password}
                         required
-                        autoFocus
                         onChange={(event) => setPassword(event.target.value)}
                     />
                 </label>
@@ -66,8 +71,8 @@ export default function LoginPage() {
                     {mutation.isPending ? 'Logging in…' : 'Log in'}
                 </button>
                 <p className="muted">
-                    First time here? The password is in the file <code>initial-password</code> in
-                    the server’s data folder.
+                    First time here? The username is <code>admin</code>, and the password is in the
+                    file <code>initial-password</code> in the server’s data folder.
                 </p>
             </form>
         </main>

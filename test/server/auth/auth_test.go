@@ -58,10 +58,13 @@ func alive(t *testing.T, m *auth.Manager, token string) bool {
 func TestLogin(t *testing.T) {
 	t.Parallel()
 	m, password, _ := setup(t)
-	if _, err := m.Login(t.Context(), "a", "nope"); !errors.Is(err, auth.ErrWrongPassword) {
+	if _, err := m.Login(t.Context(), "a", "admin", "nope"); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("wrong password = %v", err)
 	}
-	token, err := m.Login(t.Context(), "a", password)
+	if _, err := m.Login(t.Context(), "a", "root", password); !errors.Is(err, auth.ErrWrongPassword) {
+		t.Errorf("wrong username = %v", err)
+	}
+	token, err := m.Login(t.Context(), "a", "admin", password)
 	if err != nil || !alive(t, m, token) {
 		t.Fatalf("login = %v, session alive %t", err, alive(t, m, token))
 	}
@@ -74,15 +77,15 @@ func TestGuessingIsLimited(t *testing.T) {
 	t.Parallel()
 	m, password, _ := setup(t)
 	for range 10 {
-		if _, err := m.Login(t.Context(), "bad", "guess"); !errors.Is(err, auth.ErrWrongPassword) {
+		if _, err := m.Login(t.Context(), "bad", "admin", "guess"); !errors.Is(err, auth.ErrWrongPassword) {
 			t.Fatalf("guess = %v", err)
 		}
 	}
 	// Even the right password: otherwise the guesser learns it is right.
-	if _, err := m.Login(t.Context(), "bad", password); !errors.Is(err, auth.ErrTooMany) {
+	if _, err := m.Login(t.Context(), "bad", "admin", password); !errors.Is(err, auth.ErrTooMany) {
 		t.Errorf("11th attempt = %v, want ErrTooMany", err)
 	}
-	if _, err := m.Login(t.Context(), "admin", password); err != nil {
+	if _, err := m.Login(t.Context(), "admin", "admin", password); err != nil {
 		t.Errorf("a guesser locked out the admin: %v", err)
 	}
 }
@@ -91,7 +94,7 @@ func TestLogoutEndsOpenRequests(t *testing.T) {
 	t.Parallel()
 	// An open terminal is a request that can last for days.
 	m, password, _ := setup(t)
-	token, err := m.Login(t.Context(), "a", password)
+	token, err := m.Login(t.Context(), "a", "admin", password)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +118,7 @@ func TestChangePassword(t *testing.T) {
 	t.Parallel()
 	m, old, dir := setup(t)
 	const next = "correct horse battery"
-	stolen, err := m.Login(t.Context(), "thief", old)
+	stolen, err := m.Login(t.Context(), "thief", "admin", old)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +138,7 @@ func TestChangePassword(t *testing.T) {
 	if !alive(t, m, mine) || alive(t, m, stolen) || ctx.Err() == nil {
 		t.Error("only the browser that changed the password may stay logged in")
 	}
-	if _, err := m.Login(t.Context(), "a", old); !errors.Is(err, auth.ErrWrongPassword) {
+	if _, err := m.Login(t.Context(), "a", "admin", old); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("old password = %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "initial-password")); !errors.Is(err, os.ErrNotExist) {
@@ -144,7 +147,7 @@ func TestChangePassword(t *testing.T) {
 	if err := m.Reset(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Login(t.Context(), "a", readPassword(t, dir)); err != nil || alive(t, m, mine) {
+	if _, err := m.Login(t.Context(), "a", "admin", readPassword(t, dir)); err != nil || alive(t, m, mine) {
 		t.Errorf("after a reset: login %v, old session alive %t", err, alive(t, m, mine))
 	}
 }

@@ -52,7 +52,7 @@ func setup(t *testing.T) *fixture {
 	f.Server = httptest.NewServer(api.New(login, f.hosts, "agent:test", log).Handler(http.NotFoundHandler()))
 	t.Cleanup(f.Server.Close)
 	t.Cleanup(f.hosts.Close)
-	res := f.do(t, "POST", "/api/login", `{"password":"`+f.password+`"}`, nil)
+	res := f.do(t, "POST", "/api/login", `{"username":"admin","password":"`+f.password+`"}`, nil)
 	if res.StatusCode != 204 || len(res.Cookies()) != 1 {
 		t.Fatalf("login = %d, cookies %v", res.StatusCode, res.Cookies())
 	}
@@ -159,11 +159,11 @@ func TestLoginCookie(t *testing.T) {
 	if c := f.cookie; !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Secure {
 		t.Errorf("cookie = %+v, want HttpOnly, SameSite=Strict, and usable without TLS on localhost", c)
 	}
-	res := f.do(t, "POST", "/api/login", `{"password":"`+f.password+`"}`, map[string]string{"X-Forwarded-Proto": "https"})
+	res := f.do(t, "POST", "/api/login", `{"username":"admin","password":"`+f.password+`"}`, map[string]string{"X-Forwarded-Proto": "https"})
 	if !res.Cookies()[0].Secure {
 		t.Error("the cookie behind a TLS proxy is not Secure")
 	}
-	if res := f.do(t, "POST", "/api/login", `{"password":"nope"}`, nil); res.StatusCode != 401 {
+	if res := f.do(t, "POST", "/api/login", `{"username":"admin","password":"nope"}`, nil); res.StatusCode != 401 {
 		t.Errorf("wrong password = %d", res.StatusCode)
 	}
 	if res := f.do(t, "POST", "/api/logout", "", nil); res.StatusCode != 204 {
@@ -181,12 +181,12 @@ func TestGuessersBehindAProxyAreToldApart(t *testing.T) {
 	f := setup(t)
 	guesser := map[string]string{"X-Forwarded-For": "1.1.1.1, 203.0.113.9"}
 	for range 10 {
-		f.do(t, "POST", "/api/login", `{"password":"guess"}`, guesser)
+		f.do(t, "POST", "/api/login", `{"username":"admin","password":"guess"}`, guesser)
 	}
-	if res := f.do(t, "POST", "/api/login", `{"password":"guess"}`, map[string]string{"X-Forwarded-For": "8.8.8.8, 203.0.113.9"}); res.StatusCode != 429 {
+	if res := f.do(t, "POST", "/api/login", `{"username":"admin","password":"guess"}`, map[string]string{"X-Forwarded-For": "8.8.8.8, 203.0.113.9"}); res.StatusCode != 429 {
 		t.Errorf("guesser with a forged first address = %d, want 429", res.StatusCode)
 	}
-	if res := f.do(t, "POST", "/api/login", `{"password":"`+f.password+`"}`, map[string]string{"X-Forwarded-For": "198.51.100.7"}); res.StatusCode != 204 {
+	if res := f.do(t, "POST", "/api/login", `{"username":"admin","password":"`+f.password+`"}`, map[string]string{"X-Forwarded-For": "198.51.100.7"}); res.StatusCode != 204 {
 		t.Errorf("admin = %d, want 204", res.StatusCode)
 	}
 }
