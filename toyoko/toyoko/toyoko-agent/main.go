@@ -44,6 +44,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer docker.Close()
+	go docker.WatchImages(ctx, log)
 	db, err := store.Open(ctx, filepath.Join(cfg.DataDir, "toyoko.db"))
 	if err != nil {
 		return err

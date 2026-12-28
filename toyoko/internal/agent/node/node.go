@@ -13,6 +13,7 @@ import (
 // Docker is a node backed by the local Docker Engine.
 type Docker struct {
 	client *client.Client
+	images imageCache
 }
 
 // NewDocker connects to the Docker Engine configured by the environment

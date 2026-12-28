@@ -38,9 +38,9 @@ type PullProgress struct {
 
 // Images lists every image, without the intermediate layers of builds.
 func (d *Docker) Images(ctx context.Context) ([]Image, error) {
-	res, err := d.client.ImageList(ctx, client.ImageListOptions{})
+	list, err := d.imageList(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list images: %w", err)
+		return nil, err
 	}
 	containers, err := d.client.ContainerList(ctx, client.ContainerListOptions{All: true})
 	if err != nil {
@@ -50,8 +50,8 @@ func (d *Docker) Images(ctx context.Context) ([]Image, error) {
 	for _, c := range containers.Items {
 		usedBy[c.ImageID] = append(usedBy[c.ImageID], containerName(c.Names))
 	}
-	images := make([]Image, 0, len(res.Items))
-	for _, i := range res.Items {
+	images := make([]Image, 0, len(list))
+	for _, i := range list {
 		images = append(images, Image{
 			ID:      i.ID,
 			Tags:    realNames(i.RepoTags),
