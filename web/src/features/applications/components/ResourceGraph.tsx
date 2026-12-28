@@ -7,19 +7,19 @@ import {
     HardDrive,
     LayoutGrid,
     LoaderCircle,
-    Network,
+    Network as NetworkIcon,
     Package,
 } from 'lucide-react';
 import { memo, useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { volumesQuery } from '../../../api/queries';
+import { networksQuery, volumesQuery } from '../../../api/queries';
 import Doodle from '../../../components/common/Doodle';
 import { useHost } from '../../../hooks/useHost';
 import { plural, shortImage } from '../../../utils/format';
 import { imageName, serviceRole } from '../serviceRoles';
 import type { ServiceRole } from '../serviceRoles';
 import type { Application, Container } from '../../../types/app.types';
-import type { Volume } from '../../../types/host.types';
+import type { Network, Volume } from '../../../types/host.types';
 
 type GraphNode = Node<
     {
@@ -46,7 +46,7 @@ const kindNames = {
     container: 'container',
     volume: 'volume',
 };
-const kindIcons = { application: LayoutGrid, network: Network, volume: HardDrive };
+const kindIcons = { application: LayoutGrid, network: NetworkIcon, volume: HardDrive };
 const edgeOptions = { type: 'smoothstep' };
 const nodeStates = {
     healthy: { icon: CircleCheck, className: 'text-healthy' },
@@ -109,6 +109,7 @@ const nodeTypes = { sticker: StickerNode } satisfies NodeTypes;
 function buildGraph(
     app: Application,
     volumes: Volume[],
+    networks: Network[],
     network: boolean,
     selected: string | null,
     onSelect: (name: string) => void,
@@ -116,6 +117,10 @@ function buildGraph(
     const nodes: GraphNode[] = [];
     const edges: Edge[] = [];
     const names = new Set(app.services.flatMap((item) => item.containers.map(({ name }) => name)));
+    // Also networks of other apps, when a container joined them.
+    const joined = networks.filter(
+        (item) => item.app === app.id || item.containers.some((name) => names.has(name)),
+    );
     const placed = new Set<string>();
     let row = 0;
 
@@ -138,6 +143,16 @@ function buildGraph(
                   ? `used by ${plural(users, 'container')}`
                   : 'not used',
             hint: volume.name,
+        });
+    }
+
+    function addNetwork(item: Network, x: number, y: number, width: number) {
+        const users = item.containers.filter((name) => names.has(name)).length;
+        addNode(`network-${item.name}`, x, y, width, {
+            kind: 'network',
+            title: item.name.replace(`${app.name}_`, ''),
+            subtitle: users ? plural(users, 'container') : 'not used',
+            hint: item.name,
         });
     }
 
@@ -176,7 +191,7 @@ function buildGraph(
                 selected: container.name === selected,
                 onSelect,
             });
-            connect(network ? 'root' : serviceId, container.name, container.health === 'degraded');
+            if (!network) connect(serviceId, container.name, container.health === 'degraded');
             own.forEach((volume, i) => addVolume(volume, 620, (row + i) * gap, 170));
             row += rows;
         }
@@ -194,17 +209,31 @@ function buildGraph(
         connect('root', serviceId);
     }
 
-    if (!network) {
-        for (const volume of volumes) {
-            if (placed.has(volume.name)) {
-                for (const user of volume.usedBy.filter((name) => names.has(name))) {
-                    connect(user, `volume-${volume.name}`);
-                }
-            } else if (volume.app === app.id) {
-                addVolume(volume, 172, row * gap, 184);
-                connect('root', `volume-${volume.name}`);
-                row += 1;
+    if (network) {
+        const start = Math.max(0, (row - joined.length) / 2);
+        joined.forEach((item, i) => {
+            addNetwork(item, 0, (start + i) * gap, 192);
+            for (const name of item.containers.filter((user) => names.has(user))) {
+                connect(`network-${item.name}`, name);
             }
+        });
+        return { nodes, edges, height: Math.max(row, joined.length) * gap };
+    }
+
+    for (const item of joined) {
+        addNetwork(item, 172, row * gap, 184);
+        connect('root', `network-${item.name}`);
+        row += 1;
+    }
+    for (const volume of volumes) {
+        if (placed.has(volume.name)) {
+            for (const user of volume.usedBy.filter((name) => names.has(name))) {
+                connect(user, `volume-${volume.name}`);
+            }
+        } else if (volume.app === app.id) {
+            addVolume(volume, 172, row * gap, 184);
+            connect('root', `volume-${volume.name}`);
+            row += 1;
         }
     }
 
@@ -212,19 +241,13 @@ function buildGraph(
         id: 'root',
         type: 'sticker',
         position: { x: 0, y: (Math.max(0, row - 1) * gap) / 2 },
-        width: network ? 192 : 140,
+        width: 140,
         height: nodeHeight,
-        data: network
-            ? {
-                  kind: 'network',
-                  title: `${app.name}_default`,
-                  subtitle: plural(names.size, 'container'),
-              }
-            : {
-                  kind: 'application',
-                  title: app.name,
-                  subtitle: plural(app.services.length, 'service'),
-              },
+        data: {
+            kind: 'application',
+            title: app.name,
+            subtitle: plural(app.services.length, 'service'),
+        },
     });
 
     return { nodes, edges, height: row * gap };
@@ -241,14 +264,16 @@ export default function ResourceGraph({
     selected: string | null;
     onSelect: (name: string) => void;
 }) {
-    const volumes = useQuery(volumesQuery(useHost()));
+    const host = useHost();
+    const volumes = useQuery(volumesQuery(host));
+    const networks = useQuery(networksQuery(host));
     const { nodes, edges, height } = useMemo(
-        () => buildGraph(app, volumes.data ?? [], network, selected, onSelect),
-        [app, volumes.data, network, selected, onSelect],
+        () => buildGraph(app, volumes.data ?? [], networks.data ?? [], network, selected, onSelect),
+        [app, volumes.data, networks.data, network, selected, onSelect],
     );
 
     // The map is fitted to its frame once, so wait for everything on it.
-    if (volumes.isPending) {
+    if (volumes.isPending || networks.isPending) {
         return (
             <p className="sticker empty-state" role="status">
                 Loading the resource map…
@@ -256,14 +281,16 @@ export default function ResourceGraph({
         );
     }
 
+    const missing = [!volumes.data && 'volumes', !networks.data && 'networks'].filter(Boolean);
+
     return (
         <section
             className="sticker graph-frame"
             aria-label={network ? 'Container network' : 'Resource map'}
         >
-            {volumes.isError && (
+            {missing.length > 0 && (
                 <p className="graph-missing" role="alert">
-                    Could not load the volumes, so they are missing here.
+                    Could not load the {missing.join(' and ')}, so they are missing here.
                 </p>
             )}
             <div

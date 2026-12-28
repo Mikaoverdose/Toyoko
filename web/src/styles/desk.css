@@ -649,9 +649,14 @@ h2 {
     transition: transform 0.45s var(--sticker-spring);
 }
 
-.graph-node-application,
-.graph-node-network {
+.graph-node-application {
     background: var(--color-fill);
+}
+.graph-node-network {
+    background: var(--color-tint-3);
+}
+.graph-node-network .small-icon {
+    background: var(--color-surface);
 }
 .graph-node-volume {
     background: var(--color-volume-bg);
