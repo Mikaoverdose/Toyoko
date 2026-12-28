@@ -93,11 +93,9 @@ func (s *Server) getContainer(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, apps.Detail(c))
 }
 
-// containerActions are the only actions the API forwards to Docker.
-var containerActions = map[string]bool{
-	"start": true, "stop": true, "restart": true,
-	"kill": true, "pause": true, "unpause": true,
-}
+// containerActions are the only actions the API forwards to Docker. None of
+// them can leave a container stopped or gone, on purpose.
+var containerActions = map[string]bool{"start": true, "restart": true, "unpause": true}
 
 func (s *Server) containerAction(w http.ResponseWriter, r *http.Request) {
 	id, action := r.PathValue("id"), r.PathValue("action")
@@ -110,23 +108,6 @@ func (s *Server) containerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.containerResult(w, "container "+action, id, s.node.ContainerAction(r.Context(), id, action))
-}
-
-// removeContainer deletes a container. ?force=true removes a running one;
-// ?volumes=true also removes its anonymous volumes.
-func (s *Server) removeContainer(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if !validID.MatchString(id) {
-		writeError(w, http.StatusNotFound, "container not found")
-		return
-	}
-	force, err1 := queryBool(r, "force")
-	volumes, err2 := queryBool(r, "volumes")
-	if err1 != nil || err2 != nil {
-		writeError(w, http.StatusBadRequest, "force and volumes must be true or false")
-		return
-	}
-	s.containerResult(w, "remove container", id, s.node.RemoveContainer(r.Context(), id, force, volumes))
 }
 
 // containerResult answers a container action: 204 when done, 404 when the

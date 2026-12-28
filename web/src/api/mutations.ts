@@ -31,20 +31,10 @@ export function renewHostToken(host: string) {
     return sendJson<NewHostToken>('POST', `/api/hosts/${encodeURIComponent(host)}/token`);
 }
 
-export type ContainerAction = 'start' | 'stop' | 'restart' | 'kill' | 'pause' | 'unpause';
+export type ContainerAction = 'start' | 'restart' | 'unpause';
 
 export function runContainerAction(host: string, id: string, action: ContainerAction) {
     return sendJson<void>('POST', hostPath(host, 'containers', id, action));
-}
-
-// force removes a running container; volumes also removes its anonymous volumes.
-export function removeContainer(
-    host: string,
-    id: string,
-    { force, volumes }: { force: boolean; volumes: boolean },
-) {
-    const query = new URLSearchParams({ force: String(force), volumes: String(volumes) });
-    return sendJson<void>('DELETE', `${hostPath(host, 'containers', id)}?${query}`);
 }
 
 export function createApp(host: string, app: { name: string; compose: string; env: string }) {
