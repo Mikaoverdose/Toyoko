@@ -70,10 +70,6 @@ export default function LoginPage() {
                 <button className="button" type="submit" disabled={mutation.isPending}>
                     {mutation.isPending ? 'Logging in…' : 'Log in'}
                 </button>
-                <p className="muted">
-                    First time here? The username and password are both <code>admin</code> until you
-                    change them.
-                </p>
             </form>
         </main>
     );
