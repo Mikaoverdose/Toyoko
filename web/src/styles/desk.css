@@ -671,6 +671,14 @@ h2 {
     line-height: 1.4;
 }
 
+.graph-node-kind {
+    color: var(--color-accent);
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.graph-node-kind,
 .graph-node-label strong,
 .graph-node-label small {
     overflow: hidden;
@@ -681,24 +689,15 @@ h2 {
     color: var(--color-muted);
     font-size: 0.6875rem;
 }
+.graph-node-application .graph-node-kind,
+.graph-node-network .graph-node-kind,
 .graph-node-application small,
 .graph-node-network small {
     color: var(--color-ink);
 }
-.graph-node-role {
-    flex: none;
-    margin-left: auto;
-    padding: 1px 8px;
-    border-radius: 999px;
-    font-size: 0.6875rem;
-    font-weight: 700;
-}
 .graph-node-status {
     flex: none;
     margin-left: auto;
-}
-.graph-node-role + .graph-node-status {
-    margin-left: 0;
 }
 .graph-canvas .react-flow__handle {
     opacity: 0;

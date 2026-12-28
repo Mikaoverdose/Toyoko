@@ -16,7 +16,6 @@ type GraphNode = Node<
         // The full subtitle, when the shown one is shortened.
         hint?: string;
         role?: ServiceRole;
-        showRole?: boolean;
         selected?: boolean;
         status?: Container['health'];
         onSelect?: (name: string) => void;
@@ -26,7 +25,13 @@ type GraphNode = Node<
 
 const fitOptions = { padding: '5%', maxZoom: 1.05 } satisfies FitViewOptions;
 const gap = 80;
-const nodeHeight = 56;
+const nodeHeight = 64;
+const kindNames = {
+    application: 'app',
+    network: 'network',
+    service: 'service',
+    container: 'container',
+};
 const edgeOptions = { type: 'smoothstep' };
 const nodeStates = {
     healthy: { icon: CircleCheck, className: 'text-healthy' },
@@ -36,22 +41,23 @@ const nodeStates = {
 };
 
 const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
-    const { kind, title, subtitle, hint, role, showRole, selected, status, onSelect } = data;
+    const { kind, title, subtitle, hint, role, selected, status, onSelect } = data;
     const Icon = role?.icon ?? (kind === 'network' ? Network : LayoutGrid);
     const roleClass = role ? `role-${role.id}` : '';
     const state = status && nodeStates[status];
     const contents = (
         <>
-            <span className={`small-icon ${status === 'degraded' ? 'status-degraded' : roleClass}`}>
+            <span
+                className={`small-icon ${status === 'degraded' ? 'status-degraded' : roleClass}`}
+                title={role?.label || undefined}
+            >
                 <Icon size={16} aria-hidden="true" />
             </span>
             <span className="graph-node-label">
+                <span className="graph-node-kind">{kindNames[kind]}</span>
                 <strong>{title}</strong>
                 <small title={hint}>{subtitle}</small>
             </span>
-            {showRole && role?.label && (
-                <span className={`graph-node-role ${roleClass}`}>{role.label}</span>
-            )}
             {state && (
                 <state.icon
                     className={`graph-node-status ${state.className}`}
@@ -114,27 +120,24 @@ function buildGraph(
         const role = serviceRole(service);
         const size = Math.max(1, service.containers.length);
         if (!network) {
-            addNode(serviceId, 232, (row + (size - 1) / 2) * gap, 224, {
+            addNode(serviceId, 172, (row + (size - 1) / 2) * gap, 184, {
                 kind: 'service',
                 title: service.name,
                 subtitle: imageName(shortImage(service.image)),
                 hint: service.image,
                 role,
-                showRole: true,
             });
             connect('root', serviceId);
         }
         for (const container of service.containers) {
             const status = container.status.toLowerCase();
-            addNode(container.name, network ? 265 : 520, row * gap, network ? 272 : 208, {
+            addNode(container.name, network ? 265 : 388, row * gap, network ? 208 : 200, {
                 kind: 'container',
                 title: container.name,
                 // The check mark already says healthy.
                 subtitle: status.replace(' (healthy)', ''),
                 hint: status,
                 role,
-                // The tree shows it on the service next to it.
-                showRole: network,
                 status: container.health,
                 selected: container.name === selected,
                 onSelect,
@@ -149,14 +152,14 @@ function buildGraph(
         id: 'root',
         type: 'sticker',
         position: { x: 0, y: (Math.max(0, row - 1) * gap) / 2 },
-        width: network ? 192 : 168,
+        width: network ? 192 : 140,
         height: nodeHeight,
         data: network
             ? { kind: 'network', title: `${app.name}_default`, subtitle: plural(row, 'container') }
             : {
                   kind: 'application',
                   title: app.name,
-                  subtitle: `app · ${plural(app.services.length, 'service')}`,
+                  subtitle: plural(app.services.length, 'service'),
               },
     });
 
