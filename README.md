@@ -21,6 +21,12 @@ The UI is at `http://127.0.0.1:8080`, on that machine only. Log in as `admin` wi
 
 To open the UI from your own computer, use an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 your-server`), or HTTPS:
 
+### Private network, without HTTPS
+
+If all your machines share your provider's private network (a VPC), set `TOYOKO_ADDRESS` in `.env` to the private address of this machine, like `10.0.0.2`, and run `docker compose up -d`. Never use its public address: this is plain HTTP.
+
+Open the UI through a tunnel to that address: `ssh -L 8080:10.0.0.2:8080 your-server`, then `http://localhost:8080`. When you add a machine, replace `localhost` in the command it shows with the private address.
+
 ### HTTPS
 
 Either way, you need a domain that points to this machine.
@@ -40,7 +46,7 @@ If port 8080 is taken, change `TOYOKO_PORT` in `.env`.
 
 ## Add another machine
 
-Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS first. That is all the other machine needs: the command downloads the agent's image.
+Use **Hosts → Add host** and run the command it shows on the other machine. The agent connects to the server, so that machine needs no open port, but it must be able to reach the server: set up HTTPS or a private network first. That is all the other machine needs: the command downloads the agent's image.
 
 If a machine or its token gets into the wrong hands, **New token** or **Remove** cuts its agent off at once.
 

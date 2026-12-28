@@ -11,9 +11,9 @@ services:
   server:
     image: ghcr.io/mikaoverdose/toyoko-server:latest
     restart: unless-stopped
-    # Plain HTTP, so only this machine may connect. Docker opens ports past
-    # most firewalls: keep the 127.0.0.1 and use HTTPS, see the README.
-    ports: ["127.0.0.1:${TOYOKO_PORT:-8080}:8080"]
+    # Plain HTTP, so by default only this machine may connect. Docker opens
+    # ports past most firewalls: never make TOYOKO_ADDRESS a public address.
+    ports: ["${TOYOKO_ADDRESS:-127.0.0.1}:${TOYOKO_PORT:-8080}:8080"]
     volumes:
       - data:/data
       - token:/token
