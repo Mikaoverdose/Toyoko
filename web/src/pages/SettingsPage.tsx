@@ -67,10 +67,14 @@ function UsernameForm({ username }: { username: string }) {
 }
 
 function PasswordForm({ username }: { username: string }) {
+    const queryClient = useQueryClient();
     const [passwords, setPasswords] = useState({ current: '', new: '' });
     const mutation = useMutation({
         mutationFn: changePassword,
-        onSuccess: () => setPasswords({ current: '', new: '' }),
+        onSuccess: () => {
+            setPasswords({ current: '', new: '' });
+            return queryClient.invalidateQueries(sessionQuery());
+        },
     });
 
     return (

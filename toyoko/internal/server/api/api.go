@@ -133,6 +133,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 type session struct {
 	Username string `json:"username"`
+	// DefaultPassword makes the UI warn: anyone could log in.
+	DefaultPassword bool `json:"defaultPassword"`
 }
 
 func (s *Server) session(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +143,12 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "get session", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, session{Username: username})
+	isDefault, err := s.auth.DefaultPassword(r.Context())
+	if err != nil {
+		s.serverError(w, "get session", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, session{Username: username, DefaultPassword: isDefault})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {

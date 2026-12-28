@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { hostsQuery } from '../../api/queries';
+import { hostsQuery, sessionQuery } from '../../api/queries';
 import type { Theme } from '../../config/themes';
 import { useCurrentHost } from '../../hooks/useCurrentHost';
 import { useDockerEvents } from '../../hooks/useDockerEvents';
@@ -27,6 +27,7 @@ export default function Workspace({
     onThemeChange: (theme: Theme) => void;
 }) {
     const route = parseRoute(useHashRoute());
+    const { data: session } = useQuery(sessionQuery());
     const { data: hosts, error, refetch } = useQuery(hostsQuery());
     const { current, isGlobal } = useCurrentHost(route, hosts);
     const [search, setSearch] = useState('');
@@ -60,6 +61,12 @@ export default function Workspace({
                     current={current}
                     route={route}
                 />
+                {session?.defaultPassword && (
+                    <p className="sticker login-warning" role="status">
+                        The password is still <code>admin</code>, so anyone who can open this page
+                        controls your machines. <a href="#/settings">Change it in Settings</a>
+                    </p>
+                )}
                 <div className={`workspace ${wideRail ? 'detail-workspace' : ''}`}>
                     <Sidebar route={route} onNavigate={clearSearch} />
                     {isGlobal ? (

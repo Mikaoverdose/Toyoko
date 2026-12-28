@@ -194,6 +194,24 @@ func TestChangeUsername(t *testing.T) {
 	}
 }
 
+func TestSessionTellsOfTheDefaultPassword(t *testing.T) {
+	t.Parallel()
+	// The UI warns for as long as anyone could log in, and no longer.
+	f := setup(t)
+	type session struct{ DefaultPassword bool }
+	if got := decode[session](t, f.do(t, "GET", "/api/session", "", nil)); !got.DefaultPassword {
+		t.Error("a new server does not say that it has the default password")
+	}
+	res := f.do(t, "PUT", "/api/password", `{"current":"admin","new":"correct horse battery"}`, nil)
+	if res.StatusCode != 204 || len(res.Cookies()) != 1 {
+		t.Fatalf("change = %d, cookies %v", res.StatusCode, res.Cookies())
+	}
+	f.cookie = res.Cookies()[0]
+	if got := decode[session](t, f.do(t, "GET", "/api/session", "", nil)); got.DefaultPassword {
+		t.Error("still the default password after changing it")
+	}
+}
+
 func TestGuessersBehindAProxyAreToldApart(t *testing.T) {
 	t.Parallel()
 	// Every request comes from the proxy's address. If that were counted, one
