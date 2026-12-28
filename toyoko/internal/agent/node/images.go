@@ -27,6 +27,14 @@ type Image struct {
 	Digests []string `json:"-"`
 }
 
+// Pruned is what a prune did.
+type Pruned struct {
+	Deleted int `json:"deleted"`
+	// Kept has the IDs of what Docker refused to delete, e.g. because a
+	// container started using it after the user looked.
+	Kept []string `json:"kept"`
+}
+
 // PullProgress is one step of an image pull. Layer is empty for messages
 // about the whole image; Total is 0 when Docker does not know the size.
 type PullProgress struct {
@@ -129,6 +137,56 @@ func pullErr(ref string, err error) error {
 		return fmt.Errorf("pull %s: %w: %v", ref, ErrNotFound, err)
 	}
 	return fmt.Errorf("pull %s: %w", ref, err)
+}
+
+// PruneImages deletes the images with these IDs, except those that a container
+// uses, running or not. Unlike Docker's own prune it never touches an image
+// the user was not shown.
+func (d *Docker) PruneImages(ctx context.Context, ids []string) (Pruned, error) {
+	defer d.images.forget()
+	result := Pruned{Kept: []string{}}
+	for _, id := range ids {
+		switch err := d.removeImage(ctx, id); {
+		case err == nil:
+			result.Deleted++
+		case errors.Is(err, ErrConflict):
+			result.Kept = append(result.Kept, id)
+		case !errors.Is(err, ErrNotFound): // already gone is fine
+			return result, err
+		}
+	}
+	return result, nil
+}
+
+// removeImage deletes an image with all its tags. It returns ErrConflict when
+// a container uses it.
+func (d *Docker) removeImage(ctx context.Context, id string) error {
+	info, err := d.client.ImageInspect(ctx, id)
+	if err != nil {
+		return resourceErr(err, "inspect image", id)
+	}
+	containers, err := d.client.ContainerList(ctx, client.ContainerListOptions{All: true})
+	if err != nil {
+		return fmt.Errorf("list containers: %w", err)
+	}
+	for _, c := range containers.Items {
+		if c.ImageID == info.ID {
+			return fmt.Errorf("remove image %s: %w: used by %s", id, ErrConflict, containerName(c.Names))
+		}
+	}
+	// Docker deletes an image with several tags by ID only with force, which
+	// would also ignore a container created since the check above. Removing
+	// tag by tag deletes the image with the last one, and still refuses then.
+	refs := realNames(info.RepoTags)
+	if len(refs) == 0 {
+		refs = []string{info.ID}
+	}
+	for _, ref := range refs {
+		if _, err := d.client.ImageRemove(ctx, ref, client.ImageRemoveOptions{PruneChildren: true}); err != nil {
+			return resourceErr(err, "remove image", ref)
+		}
+	}
+	return nil
 }
 
 // resourceErr maps Docker's errors about images, volumes and networks.

@@ -109,6 +109,22 @@ func TestImageListIsReusedUntilAnImageChanges(t *testing.T) {
 	}
 }
 
+// The page lists images right after deleting some, which can be before Docker
+// announces it. They must not show up again.
+func TestImageListIsNotReusedAfterPrune(t *testing.T) {
+	f := &imageDaemon{}
+	d := f.start(t)
+	watch(t, d)
+	eventually(t, "the list is reused", func() bool { return f.reused(t, d) })
+	f.version.Store(1)
+	if _, err := d.PruneImages(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := tag(t, d); got != "app:1" {
+		t.Errorf("tag = %s, want app:1: the list from before the prune was used", got)
+	}
+}
+
 // Without events nobody would notice that a kept list is outdated.
 func TestImageListIsNotReusedUnwatched(t *testing.T) {
 	f := &imageDaemon{}

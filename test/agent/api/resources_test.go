@@ -29,6 +29,10 @@ func (f *fakeNode) PullImage(_ context.Context, ref string, fn func(node.PullPro
 	return fn(node.PullProgress{Layer: "l1", Status: "Downloading", Current: 5, Total: 10})
 }
 
+func (f *fakeNode) PruneImages(_ context.Context, ids []string) (node.Pruned, error) {
+	return node.Pruned{Deleted: len(ids), Kept: []string{}}, f.call("prune images %s", strings.Join(ids, ","))
+}
+
 func (f *fakeNode) Volumes(context.Context) ([]node.Volume, error) { return []node.Volume{}, f.err }
 
 func (f *fakeNode) VolumeSizes(context.Context) (map[string]int64, error) {
@@ -64,9 +68,11 @@ func TestResourceActions(t *testing.T) {
 		want                     int
 		wantCall                 string
 	}{
-		// Toyoko must not be able to delete any of them.
-		{"remove image", "DELETE", "/api/images/" + id, "", nil, 404, ""},
-		{"prune images", "POST", "/api/images/prune", `{"ids":["` + id + `"]}`, nil, 404, ""},
+		{"prune images", "POST", "/api/images/prune", `{"ids":["` + id + `"]}`, nil, 200, "prune images " + id},
+		// A tag could have moved to another image since the user looked.
+		{"prune images by tag", "POST", "/api/images/prune", `{"ids":["redis"]}`, nil, 400, ""},
+		{"prune fails", "POST", "/api/images/prune", `{"ids":["` + id + `"]}`, errors.New("dial unix /var/run/docker.sock"), 502, "prune images " + id},
+		// Toyoko must not be able to delete anything but unused images.
 		{"remove volume", "DELETE", "/api/volumes/data", "", nil, 404, ""},
 		{"prune volumes", "POST", "/api/volumes/prune", `{"names":["a"]}`, nil, 404, ""},
 		{"remove network", "DELETE", "/api/networks/n1", "", nil, 404, ""},

@@ -25,7 +25,7 @@ const (
 type imageCache struct {
 	mu       sync.Mutex
 	watching bool
-	// version changes with every reset, so that a list requested before a
+	// version changes whenever the list is dropped, so that a list requested before a
 	// change is not kept after it.
 	version int
 	images  []image.Summary
@@ -36,6 +36,19 @@ func (c *imageCache) reset(watching bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.watching = watching
+	c.clear()
+}
+
+// forget drops the list after a change made here, whose event may come later
+// than the next request.
+func (c *imageCache) forget() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.clear()
+}
+
+// clear needs c.mu.
+func (c *imageCache) clear() {
 	c.version++
 	c.images, c.at = nil, time.Time{}
 }

@@ -5,14 +5,19 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 
 	"github.com/distribution/reference"
 
 	"toyoko/internal/agent/node"
 )
 
-// Images, volumes and networks. They can be made here but not deleted, on
-// purpose.
+// Images, volumes and networks. Only unused images can be deleted here, on
+// purpose: volumes hold data, and networks connect apps.
+
+// imageID matches the IDs Docker reports. Images are deleted only by ID, so a
+// tag that moved meanwhile can't make a request hit another image.
+var imageID = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func (s *Server) listImages(w http.ResponseWriter, r *http.Request) {
 	images, err := s.node.Images(r.Context())
@@ -52,6 +57,29 @@ func (s *Server) pullImage(w http.ResponseWriter, r *http.Request) {
 		}
 		return err
 	})
+}
+
+// pruneImages deletes the unused images the user picked.
+func (s *Server) pruneImages(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs []string `json:"ids"`
+	}
+	if !readBody(w, r, &body) {
+		return
+	}
+	for _, id := range body.IDs {
+		if !imageID.MatchString(id) {
+			writeError(w, http.StatusBadRequest, "not an image ID")
+			return
+		}
+	}
+	result, err := s.node.PruneImages(r.Context(), body.IDs)
+	if err != nil {
+		s.dockerError(w, "prune images", err)
+		return
+	}
+	s.log.Info("prune images", slog.Int("deleted", result.Deleted), slog.Int("kept", len(result.Kept)))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) listVolumes(w http.ResponseWriter, r *http.Request) {

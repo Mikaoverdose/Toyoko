@@ -53,6 +53,34 @@ func TestVolumesAgainstDocker(t *testing.T) {
 	}
 }
 
+func TestPruneImagesAgainstDocker(t *testing.T) {
+	t.Parallel()
+	d, ctx := newNode(t), context.Background()
+	// A new image on top of redis:alpine, so that nothing of the user's goes.
+	source := docker(t, "run", "-d", "redis:alpine", "sh", "-c", "echo toyoko > /it")
+	t.Cleanup(func() { docker(t, "rm", "-f", source) })
+	docker(t, "wait", source)
+	id := docker(t, "commit", source, "toyoko-it-image:one")
+	docker(t, "tag", id, "toyoko-it-image:two")
+	user := docker(t, "create", "toyoko-it-image:one")
+
+	result, err := d.PruneImages(ctx, []string{id})
+	if err != nil || result.Deleted != 0 || len(result.Kept) != 1 {
+		t.Errorf("prune in use = %+v, %v; want it kept", result, err)
+	}
+	if left := docker(t, "images", "toyoko-it-image", "--format", "{{.Tag}}"); len(strings.Fields(left)) != 2 {
+		t.Errorf("tags left = %q, want both", left)
+	}
+	docker(t, "rm", user)
+	result, err = d.PruneImages(ctx, []string{id})
+	if err != nil || result.Deleted != 1 {
+		t.Errorf("prune = %+v, %v; want it deleted with both tags", result, err)
+	}
+	if left := docker(t, "images", "-q", "toyoko-it-image"); left != "" {
+		t.Errorf("image left: %s", left)
+	}
+}
+
 func TestPullAgainstDocker(t *testing.T) {
 	t.Parallel()
 	d := newNode(t)
