@@ -1,5 +1,5 @@
 import type { AppAction, ComposeFiles, Operation } from '../types/app.types';
-import type { NewHostToken, Pruned } from '../types/host.types';
+import type { NewHostToken } from '../types/host.types';
 import { hostPath, sendJson } from './client';
 
 export function login(credentials: { username: string; password: string }) {
@@ -54,34 +54,10 @@ export function runAppAction(host: string, id: string, action: AppAction) {
     return sendJson<Operation>('POST', hostPath(host, 'apps', id, action));
 }
 
-// force also removes an image that a stopped container uses.
-export function removeImage(host: string, id: string, { force }: { force: boolean }) {
-    return sendJson<void>(
-        'DELETE',
-        `${hostPath(host, 'images', id)}?${new URLSearchParams({ force: String(force) })}`,
-    );
-}
-
-export function pruneImages(host: string, ids: string[]) {
-    return sendJson<Pruned>('POST', hostPath(host, 'images', 'prune'), { ids });
-}
-
 export function createVolume(host: string, name: string) {
     return sendJson<void>('POST', hostPath(host, 'volumes'), { name });
 }
 
-export function removeVolume(host: string, name: string) {
-    return sendJson<void>('DELETE', hostPath(host, 'volumes', name));
-}
-
-export function pruneVolumes(host: string, names: string[]) {
-    return sendJson<Pruned>('POST', hostPath(host, 'volumes', 'prune'), { names });
-}
-
 export function createNetwork(host: string, network: { name: string; internal: boolean }) {
     return sendJson<void>('POST', hostPath(host, 'networks'), network);
-}
-
-export function removeNetwork(host: string, id: string) {
-    return sendJson<void>('DELETE', hostPath(host, 'networks', id));
 }

@@ -1,9 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Network as NetworkIcon, Trash2 } from 'lucide-react';
+import { Network as NetworkIcon } from 'lucide-react';
 import { useState } from 'react';
-import { createNetwork, removeNetwork } from '../api/mutations';
+import { createNetwork } from '../api/mutations';
 import { hostKey, networksQuery } from '../api/queries';
-import ConfirmDialog from '../components/common/ConfirmDialog';
 import CreateDialog from '../features/resources/components/CreateDialog';
 import ResourcePage from '../features/resources/components/ResourcePage';
 import UsedBy from '../features/resources/components/UsedBy';
@@ -78,37 +77,6 @@ export default function NetworksPage({
                         ) : (
                             <span className="muted">—</span>
                         )}
-                    </td>
-                    <td>
-                        <div className="table-actions">
-                            {!network.builtin && (
-                                <ConfirmDialog
-                                    trigger={
-                                        <button
-                                            className="round-button"
-                                            type="button"
-                                            aria-label={`Remove ${network.name}`}
-                                            title="Remove"
-                                        >
-                                            <Trash2 size={17} aria-hidden="true" />
-                                        </button>
-                                    }
-                                    icon={Trash2}
-                                    action="Remove"
-                                    name={network.name}
-                                    onConfirm={async () => {
-                                        await removeNetwork(host, network.id);
-                                        await refresh();
-                                    }}
-                                >
-                                    <p>
-                                        {network.containers.length
-                                            ? `${network.containers.join(', ')} ${network.containers.length === 1 ? 'is' : 'are'} attached. Docker refuses while one of them runs, and a stopped one can’t start without its network.`
-                                            : 'No container is attached to it.'}
-                                    </p>
-                                </ConfirmDialog>
-                            )}
-                        </div>
                     </td>
                 </tr>
             ))}

@@ -51,42 +51,12 @@ func TestVolumesAgainstDocker(t *testing.T) {
 			t.Errorf("volume %+v has the wrong users", v)
 		}
 	}
-	if err := d.RemoveVolume(ctx, used); !errors.Is(err, node.ErrConflict) {
-		t.Errorf("removing a volume in use = %v, want ErrConflict", err)
-	}
-	result, err := d.PruneVolumes(ctx, []string{used, free})
-	if err != nil || result.Deleted != 1 || !slices.Equal(result.Kept, []string{used}) {
-		t.Errorf("prune = %+v, %v; want only %s deleted", result, err, free)
-	}
 }
 
-func TestImagesAgainstDocker(t *testing.T) {
+func TestPullAgainstDocker(t *testing.T) {
 	t.Parallel()
-	d, ctx := newNode(t), context.Background()
-	// A new image on top of redis:alpine, so that nothing of the user's goes.
-	source := docker(t, "run", "-d", "redis:alpine", "sh", "-c", "head -c 3000000 /dev/urandom > /blob")
-	t.Cleanup(func() { docker(t, "rm", "-f", source) })
-	docker(t, "wait", source)
-	id := docker(t, "commit", source, "toyoko-it-image:one")
-	docker(t, "tag", id, "toyoko-it-image:two")
-	user := docker(t, "create", "toyoko-it-image:one")
-
-	if err := d.RemoveImage(ctx, id, false); !errors.Is(err, node.ErrConflict) {
-		t.Errorf("removing an image in use = %v, want ErrConflict", err)
-	}
-	result, err := d.PruneImages(ctx, []string{id})
-	if err != nil || result.Deleted != 0 || len(result.Kept) != 1 {
-		t.Errorf("prune in use = %+v, %v; want it kept", result, err)
-	}
-	docker(t, "rm", user)
-	result, err = d.PruneImages(ctx, []string{id})
-	if err != nil || result.Deleted != 1 {
-		t.Errorf("prune = %+v, %v; want it deleted with both tags", result, err)
-	}
-	if left := docker(t, "images", "-q", "toyoko-it-image"); left != "" {
-		t.Errorf("image left: %s", left)
-	}
-	if err := d.PullImage(ctx, "redis:toyoko-no-such-tag", func(node.PullProgress) error { return nil }); !errors.Is(err, node.ErrNotFound) {
+	d := newNode(t)
+	if err := d.PullImage(context.Background(), "redis:toyoko-no-such-tag", func(node.PullProgress) error { return nil }); !errors.Is(err, node.ErrNotFound) {
 		t.Errorf("pulling a missing tag = %v, want ErrNotFound", err)
 	}
 }
@@ -99,7 +69,10 @@ func TestNetworksAgainstDocker(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := docker(t, "run", "-d", "--network", name, "redis:alpine")
-	t.Cleanup(func() { docker(t, "rm", "-f", id) })
+	t.Cleanup(func() {
+		docker(t, "rm", "-f", id)
+		docker(t, "network", "rm", name)
+	})
 	networks, err := d.Networks(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -107,16 +80,6 @@ func TestNetworksAgainstDocker(t *testing.T) {
 	i := slices.IndexFunc(networks, func(n node.Network) bool { return n.Name == name })
 	if i < 0 || !networks[i].Internal || len(networks[i].Subnets) == 0 || len(networks[i].Containers) != 1 {
 		t.Fatalf("networks = %+v, want %s, internal, with one container", networks, name)
-	}
-	if err := d.RemoveNetwork(ctx, networks[i].ID); !errors.Is(err, node.ErrConflict) {
-		t.Errorf("removing a network in use = %v, want ErrConflict", err)
-	}
-	if err := d.RemoveNetwork(ctx, "bridge"); !errors.Is(err, node.ErrConflict) {
-		t.Errorf("removing bridge = %v, want ErrConflict", err)
-	}
-	docker(t, "rm", "-f", id)
-	if err := d.RemoveNetwork(ctx, networks[i].ID); err != nil {
-		t.Error(err)
 	}
 }
 

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
-	"strconv"
 
 	"toyoko/internal/agent/apps"
 	"toyoko/internal/agent/node"
@@ -125,14 +124,6 @@ func (s *Server) containerResult(w http.ResponseWriter, action, id string, err e
 	default:
 		s.dockerError(w, action, err)
 	}
-}
-
-func queryBool(r *http.Request, key string) (bool, error) {
-	v := r.URL.Query().Get(key)
-	if v == "" {
-		return false, nil
-	}
-	return strconv.ParseBool(v)
 }
 
 // dockerError logs the real cause and sends the browser a safe message.

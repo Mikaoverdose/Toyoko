@@ -1,10 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { HardDrive, Trash2 } from 'lucide-react';
-import { createVolume, pruneVolumes, removeVolume } from '../api/mutations';
+import { HardDrive } from 'lucide-react';
+import { createVolume } from '../api/mutations';
 import { diskQuery, hostKey, volumeSizesQuery, volumesQuery } from '../api/queries';
-import ConfirmDialog from '../components/common/ConfirmDialog';
 import CreateDialog from '../features/resources/components/CreateDialog';
-import PruneDialog from '../features/resources/components/PruneDialog';
 import ResourcePage from '../features/resources/components/ResourcePage';
 import UsedBy from '../features/resources/components/UsedBy';
 import { useHost } from '../hooks/useHost';
@@ -46,32 +44,13 @@ export default function VolumesPage({
             columns={['Name', 'Used by', 'Size', 'Created']}
             onClearSearch={query ? onClearSearch : undefined}
             actions={
-                <>
-                    <PruneDialog
-                        kind="volume"
-                        warning="No container uses these right now, but they can hold the data of an app that was taken down. Deleted volumes can’t be brought back."
-                        items={list
-                            .filter(({ usedBy }) => !usedBy.length)
-                            .map(({ name, app, anonymous }) => ({
-                                id: name,
-                                label: app ? `${name} (${app})` : name,
-                                size: sizes.data?.[name],
-                                preselected: anonymous,
-                            }))}
-                        onPrune={async (names) => {
-                            const result = await pruneVolumes(host, names);
-                            await refresh();
-                            return result;
-                        }}
-                    />
-                    <CreateDialog
-                        kind="volume"
-                        onCreate={async (name) => {
-                            await createVolume(host, name);
-                            await refresh();
-                        }}
-                    />
-                </>
+                <CreateDialog
+                    kind="volume"
+                    onCreate={async (name) => {
+                        await createVolume(host, name);
+                        await refresh();
+                    }}
+                />
             }
         >
             {shown.map((volume) => (
@@ -93,39 +72,6 @@ export default function VolumesPage({
                     </td>
                     <td>{size(volume.name)}</td>
                     <td>{volume.created ? new Date(volume.created).toLocaleDateString() : '—'}</td>
-                    <td>
-                        <div className="table-actions">
-                            <ConfirmDialog
-                                trigger={
-                                    <button
-                                        className="round-button"
-                                        type="button"
-                                        aria-label={`Remove ${volume.name}`}
-                                        title={
-                                            volume.usedBy.length
-                                                ? 'In use: remove its containers first'
-                                                : 'Remove'
-                                        }
-                                        disabled={volume.usedBy.length > 0}
-                                    >
-                                        <Trash2 size={17} aria-hidden="true" />
-                                    </button>
-                                }
-                                icon={Trash2}
-                                action="Remove"
-                                name={volume.name}
-                                onConfirm={async () => {
-                                    await removeVolume(host, volume.name);
-                                    await refresh();
-                                }}
-                            >
-                                <p>
-                                    All data in it is deleted for good.
-                                    {volume.app && ` It belongs to the app ${volume.app}.`}
-                                </p>
-                            </ConfirmDialog>
-                        </div>
-                    </td>
                 </tr>
             ))}
         </ResourcePage>

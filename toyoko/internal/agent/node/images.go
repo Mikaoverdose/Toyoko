@@ -27,17 +27,6 @@ type Image struct {
 	Digests []string `json:"-"`
 }
 
-// Pruned is what a prune did.
-type Pruned struct {
-	Deleted int `json:"deleted"`
-	// Kept names what Docker refused to delete, e.g. because a container
-	// started using it after the user looked.
-	Kept []string `json:"kept"`
-	// Reclaimed is the disk space freed in bytes, or -1 when Docker could not
-	// tell.
-	Reclaimed int64 `json:"reclaimed"`
-}
-
 // PullProgress is one step of an image pull. Layer is empty for messages
 // about the whole image; Total is 0 when Docker does not know the size.
 type PullProgress struct {
@@ -140,78 +129,6 @@ func pullErr(ref string, err error) error {
 		return fmt.Errorf("pull %s: %w: %v", ref, ErrNotFound, err)
 	}
 	return fmt.Errorf("pull %s: %w", ref, err)
-}
-
-// RemoveImage deletes an image with all its tags. It returns ErrConflict when
-// a container uses it; force overrides that for stopped containers.
-func (d *Docker) RemoveImage(ctx context.Context, id string, force bool) error {
-	if force {
-		_, err := d.client.ImageRemove(ctx, id, client.ImageRemoveOptions{Force: true, PruneChildren: true})
-		return resourceErr(err, "remove image", id)
-	}
-	info, err := d.client.ImageInspect(ctx, id)
-	if err != nil {
-		return resourceErr(err, "inspect image", id)
-	}
-	containers, err := d.client.ContainerList(ctx, client.ContainerListOptions{All: true})
-	if err != nil {
-		return fmt.Errorf("list containers: %w", err)
-	}
-	for _, c := range containers.Items {
-		if c.ImageID == info.ID {
-			return fmt.Errorf("remove image %s: %w: used by %s", id, ErrConflict, containerName(c.Names))
-		}
-	}
-	// Docker deletes an image with several tags by ID only with force, which
-	// would also ignore a container created since the check above. Removing
-	// tag by tag deletes the image with the last one, and still refuses then.
-	refs := realNames(info.RepoTags)
-	if len(refs) == 0 {
-		refs = []string{info.ID}
-	}
-	for _, ref := range refs {
-		if _, err := d.client.ImageRemove(ctx, ref, client.ImageRemoveOptions{PruneChildren: true}); err != nil {
-			return resourceErr(err, "remove image", ref)
-		}
-	}
-	return nil
-}
-
-// PruneImages deletes the images with these IDs. Unlike Docker's own prune it
-// never touches an image the user was not shown.
-func (d *Docker) PruneImages(ctx context.Context, ids []string) (Pruned, error) {
-	// Images share layers, so the sum of their sizes would be too much. Docker
-	// fails to measure while layers are being unpacked; that must not make the
-	// prune look failed.
-	before, beforeErr := d.client.DiskUsage(ctx, client.DiskUsageOptions{Images: true})
-	result, err := prune(ids, func(id string) error { return d.RemoveImage(ctx, id, false) })
-	if err != nil {
-		return result, err
-	}
-	after, afterErr := d.client.DiskUsage(ctx, client.DiskUsageOptions{Images: true})
-	if beforeErr != nil || afterErr != nil {
-		result.Reclaimed = -1
-	} else {
-		result.Reclaimed = max(before.Images.TotalSize-after.Images.TotalSize, 0)
-	}
-	return result, nil
-}
-
-// prune removes each item, keeping those that are in use. Items that are
-// already gone count as neither.
-func prune(items []string, remove func(string) error) (Pruned, error) {
-	result := Pruned{Kept: []string{}}
-	for _, item := range items {
-		switch err := remove(item); {
-		case err == nil:
-			result.Deleted++
-		case errors.Is(err, ErrConflict):
-			result.Kept = append(result.Kept, item)
-		case !errors.Is(err, ErrNotFound):
-			return result, err
-		}
-	}
-	return result, nil
 }
 
 // resourceErr maps Docker's errors about images, volumes and networks.

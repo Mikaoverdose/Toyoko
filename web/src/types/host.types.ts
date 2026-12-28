@@ -71,14 +71,6 @@ export type Network = {
     containers: string[];
 };
 
-export type Pruned = {
-    deleted: number;
-    // What Docker refused to delete.
-    kept: string[];
-    // Bytes, or -1 when Docker could not tell.
-    reclaimed: number;
-};
-
 export type PullProgress = {
     layer: string;
     status: string;

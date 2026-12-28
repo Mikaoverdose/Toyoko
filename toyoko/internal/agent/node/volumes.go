@@ -86,30 +86,3 @@ func (d *Docker) CreateVolume(ctx context.Context, name string) error {
 	_, err := d.client.VolumeCreate(ctx, client.VolumeCreateOptions{Name: name})
 	return resourceErr(err, "create volume", name)
 }
-
-// RemoveVolume deletes a volume and its data. It returns ErrConflict while a
-// container uses it, running or not; Docker has no way to force that.
-func (d *Docker) RemoveVolume(ctx context.Context, name string) error {
-	_, err := d.client.VolumeRemove(ctx, name, client.VolumeRemoveOptions{})
-	return resourceErr(err, "remove volume", name)
-}
-
-// PruneVolumes deletes the volumes with these names. Docker's own prune
-// deletes whatever is unused at that moment, which could be the data of an
-// app that was taken down after the user looked at the list.
-func (d *Docker) PruneVolumes(ctx context.Context, names []string) (Pruned, error) {
-	sizes, err := d.VolumeSizes(ctx)
-	if err != nil {
-		return Pruned{}, err
-	}
-	var reclaimed int64
-	result, err := prune(names, func(name string) error {
-		err := d.RemoveVolume(ctx, name)
-		if err == nil {
-			reclaimed += sizes[name]
-		}
-		return err
-	})
-	result.Reclaimed = reclaimed
-	return result, err
-}

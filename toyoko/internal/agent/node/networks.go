@@ -19,7 +19,7 @@ type Network struct {
 	// Internal networks have no way out to the internet.
 	Internal bool     `json:"internal"`
 	Subnets  []string `json:"subnets"`
-	// Builtin networks come with Docker and can't be removed.
+	// Builtin networks come with Docker.
 	Builtin bool `json:"builtin"`
 	// Containers names the attached containers, running or not.
 	Containers []string `json:"containers"`
@@ -75,11 +75,4 @@ func (d *Docker) Networks(ctx context.Context) ([]Network, error) {
 func (d *Docker) CreateNetwork(ctx context.Context, name string, internal bool) error {
 	_, err := d.client.NetworkCreate(ctx, name, client.NetworkCreateOptions{Driver: "bridge", Internal: internal})
 	return resourceErr(err, "create network", name)
-}
-
-// RemoveNetwork deletes a network. It returns ErrConflict for a predefined
-// network and while a running container is attached.
-func (d *Docker) RemoveNetwork(ctx context.Context, id string) error {
-	_, err := d.client.NetworkRemove(ctx, id, client.NetworkRemoveOptions{})
-	return resourceErr(err, "remove network", id)
 }
