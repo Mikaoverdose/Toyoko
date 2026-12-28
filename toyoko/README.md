@@ -13,7 +13,7 @@ go run ./toyoko/toyoko-agent    # in another
 pnpm --dir ../web dev           # the UI, at http://localhost:5173
 ```
 
-The agent finds the server on the same machine by itself. The first password is in `initial-password` in the data directory.
+The agent finds the server on the same machine by itself. The first login is `admin` with the password `admin`.
 
 ```bash
 gofmt -l . ../test && go vet ./...

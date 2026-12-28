@@ -71,8 +71,8 @@ export default function LoginPage() {
                     {mutation.isPending ? 'Logging in…' : 'Log in'}
                 </button>
                 <p className="muted">
-                    First time here? The username is <code>admin</code>, and the password is in the
-                    file <code>initial-password</code> in the server’s data folder.
+                    First time here? The username and password are both <code>admin</code> until you
+                    change them.
                 </p>
             </form>
         </main>

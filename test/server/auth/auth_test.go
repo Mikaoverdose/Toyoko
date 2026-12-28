@@ -14,8 +14,11 @@ import (
 	"toyoko/internal/server/store"
 )
 
-// setup returns a login on a new server and its first password.
-func setup(t *testing.T) (*auth.Manager, string, string) {
+// What a new server lets in.
+const first = "admin"
+
+// setup returns a login on a new server and its data directory.
+func setup(t *testing.T) (*auth.Manager, string) {
 	t.Helper()
 	dir := t.TempDir()
 	db, err := store.Open(t.Context(), filepath.Join(dir, "t.db"))
@@ -27,7 +30,7 @@ func setup(t *testing.T) (*auth.Manager, string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return m, readPassword(t, dir), dir
+	return m, dir
 }
 
 func readPassword(t *testing.T, dir string) string {
@@ -57,14 +60,14 @@ func alive(t *testing.T, m *auth.Manager, token string) bool {
 
 func TestLogin(t *testing.T) {
 	t.Parallel()
-	m, password, _ := setup(t)
+	m, _ := setup(t)
 	if _, err := m.Login(t.Context(), "a", "admin", "nope"); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("wrong password = %v", err)
 	}
-	if _, err := m.Login(t.Context(), "a", "root", password); !errors.Is(err, auth.ErrWrongPassword) {
+	if _, err := m.Login(t.Context(), "a", "root", first); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("wrong username = %v", err)
 	}
-	token, err := m.Login(t.Context(), "a", "admin", password)
+	token, err := m.Login(t.Context(), "a", "admin", first)
 	if err != nil || !alive(t, m, token) {
 		t.Fatalf("login = %v, session alive %t", err, alive(t, m, token))
 	}
@@ -75,17 +78,17 @@ func TestLogin(t *testing.T) {
 
 func TestGuessingIsLimited(t *testing.T) {
 	t.Parallel()
-	m, password, _ := setup(t)
+	m, _ := setup(t)
 	for range 10 {
 		if _, err := m.Login(t.Context(), "bad", "admin", "guess"); !errors.Is(err, auth.ErrWrongPassword) {
 			t.Fatalf("guess = %v", err)
 		}
 	}
 	// Even the right password: otherwise the guesser learns it is right.
-	if _, err := m.Login(t.Context(), "bad", "admin", password); !errors.Is(err, auth.ErrTooMany) {
+	if _, err := m.Login(t.Context(), "bad", "admin", first); !errors.Is(err, auth.ErrTooMany) {
 		t.Errorf("11th attempt = %v, want ErrTooMany", err)
 	}
-	if _, err := m.Login(t.Context(), "admin", "admin", password); err != nil {
+	if _, err := m.Login(t.Context(), "admin", "admin", first); err != nil {
 		t.Errorf("a guesser locked out the admin: %v", err)
 	}
 }
@@ -93,8 +96,8 @@ func TestGuessingIsLimited(t *testing.T) {
 func TestLogoutEndsOpenRequests(t *testing.T) {
 	t.Parallel()
 	// An open terminal is a request that can last for days.
-	m, password, _ := setup(t)
-	token, err := m.Login(t.Context(), "a", "admin", password)
+	m, _ := setup(t)
+	token, err := m.Login(t.Context(), "a", "admin", first)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,9 +119,9 @@ func TestLogoutEndsOpenRequests(t *testing.T) {
 
 func TestChangePassword(t *testing.T) {
 	t.Parallel()
-	m, old, dir := setup(t)
+	m, dir := setup(t)
 	const next = "correct horse battery"
-	stolen, err := m.Login(t.Context(), "thief", "admin", old)
+	stolen, err := m.Login(t.Context(), "thief", "admin", first)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,26 +131,43 @@ func TestChangePassword(t *testing.T) {
 	if _, err := m.ChangePassword(t.Context(), "a", "wrong", next); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("without the current password = %v", err)
 	}
-	if _, err := m.ChangePassword(t.Context(), "a", old, "short"); !errors.Is(err, auth.ErrTooShort) {
+	if _, err := m.ChangePassword(t.Context(), "a", first, "short"); !errors.Is(err, auth.ErrTooShort) {
 		t.Errorf("short password = %v", err)
 	}
-	mine, err := m.ChangePassword(t.Context(), "a", old, next)
+	if isDefault, err := m.DefaultPassword(t.Context()); !isDefault || err != nil {
+		t.Errorf("before the change: default password %t, %v", isDefault, err)
+	}
+	mine, err := m.ChangePassword(t.Context(), "a", first, next)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !alive(t, m, mine) || alive(t, m, stolen) || ctx.Err() == nil {
 		t.Error("only the browser that changed the password may stay logged in")
 	}
-	if _, err := m.Login(t.Context(), "a", "admin", old); !errors.Is(err, auth.ErrWrongPassword) {
+	if _, err := m.Login(t.Context(), "a", "admin", first); !errors.Is(err, auth.ErrWrongPassword) {
 		t.Errorf("old password = %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "initial-password")); !errors.Is(err, os.ErrNotExist) {
-		t.Error("the first password is still on disk")
+	// Everyone knows the default, so nothing may bring it back.
+	if isDefault, err := m.DefaultPassword(t.Context()); isDefault || err != nil {
+		t.Errorf("after the change: default password %t, %v", isDefault, err)
+	}
+	if _, err := m.ChangePassword(t.Context(), "a", next, first); !errors.Is(err, auth.ErrTooShort) {
+		t.Errorf("back to the default = %v", err)
 	}
 	if err := m.Reset(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Login(t.Context(), "a", "admin", readPassword(t, dir)); err != nil || alive(t, m, mine) {
+	if _, err := m.Login(t.Context(), "a", "admin", first); !errors.Is(err, auth.ErrWrongPassword) {
+		t.Errorf("default password after a reset = %v", err)
+	}
+	made := readPassword(t, dir)
+	if _, err := m.Login(t.Context(), "a", "admin", made); err != nil || alive(t, m, mine) {
 		t.Errorf("after a reset: login %v, old session alive %t", err, alive(t, m, mine))
+	}
+	if _, err := m.ChangePassword(t.Context(), "a", made, next); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "initial-password")); !errors.Is(err, os.ErrNotExist) {
+		t.Error("the made-up password is still on disk after changing it")
 	}
 }

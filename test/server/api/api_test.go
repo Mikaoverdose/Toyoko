@@ -44,11 +44,7 @@ func setup(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	password, err := os.ReadFile(filepath.Join(dir, "initial-password"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	f := &fixture{hosts: hosts.New(db, log), password: strings.TrimSpace(string(password))}
+	f := &fixture{hosts: hosts.New(db, log), password: "admin"}
 	f.Server = httptest.NewServer(api.New(login, f.hosts, "agent:test", log).Handler(http.NotFoundHandler()))
 	t.Cleanup(f.Server.Close)
 	t.Cleanup(f.hosts.Close)

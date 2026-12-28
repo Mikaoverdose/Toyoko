@@ -60,7 +60,8 @@ func (s *Store) Close() error { return s.db.Close() }
 
 const passwordKey = "password"
 
-// Password returns the password's hash, or ErrNotFound before one is set.
+// Password returns the password's hash, or ErrNotFound while the default one
+// is in use.
 func (s *Store) Password(ctx context.Context) (string, error) {
 	var hash string
 	err := s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", passwordKey).Scan(&hash)

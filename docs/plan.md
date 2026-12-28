@@ -196,7 +196,7 @@ CI (tests, image builds), Kubernetes, Docker Swarm.
 
 1. ~~Should the Applications page stay the home page, or should a Dashboard (Phase 6) replace it?~~ It stays; the Dashboard is its own page.
 2. ~~SQLite or a JSON file for settings, users and hosts?~~ SQLite, one database for the server and one per agent. Project files live on disk.
-3. ~~Login: one admin password, or rely on a reverse proxy (e.g. Authelia / Cloudflare Access)?~~ One admin password.
+3. ~~Login: one admin password, or rely on a reverse proxy (e.g. Authelia / Cloudflare Access)?~~ One admin account, `admin` / `admin` until it is changed.
 4. Show standalone containers (no compose project) under Applications too, or only on the Containers page?
 5. Part 2: one repo with a folder per project, or a repo per project? `go-git` or the `git` CLI?
 

@@ -31,8 +31,11 @@ var (
 )
 
 const (
-	username    = "admin"
-	minPassword = 12
+	username = "admin"
+	// defaultPassword works until another one is set. It is shorter than
+	// minPassword, so nobody can go back to it.
+	defaultPassword = "admin"
+	minPassword     = 12
 	// SessionLength is how long a browser stays logged in.
 	SessionLength = 30 * 24 * time.Hour
 
@@ -44,6 +47,7 @@ const (
 	iterations = 600_000
 	keyLength  = 32
 
+	// Where Reset leaves the password it made up.
 	initialPasswordFile = "initial-password"
 )
 
@@ -67,20 +71,30 @@ type failure struct {
 	since time.Time
 }
 
-// New returns the login. On the very first start it makes up a password and
-// leaves it in a file in dir: asking the first visitor to choose one would
-// hand the server to whoever comes first.
+// New returns the login. A new server has no password stored, which means
+// that defaultPassword works.
 func New(ctx context.Context, s *store.Store, dir string, log *slog.Logger) (*Manager, error) {
 	m := &Manager{
 		store: s, dir: dir, log: log, hashing: make(chan struct{}, 2),
 		failures: map[string]failure{}, open: map[string]map[*context.CancelFunc]bool{},
 	}
-	if _, err := s.Password(ctx); errors.Is(err, store.ErrNotFound) {
-		return m, m.Reset(ctx)
-	} else if err != nil {
+	isDefault, err := m.DefaultPassword(ctx)
+	if err != nil {
 		return nil, err
 	}
+	if isDefault {
+		log.Warn("the username and password are both admin; change the password in Settings")
+	}
 	return m, nil
+}
+
+// DefaultPassword reports whether the password was never changed.
+func (m *Manager) DefaultPassword(ctx context.Context) (bool, error) {
+	_, err := m.store.Password(ctx)
+	if errors.Is(err, store.ErrNotFound) {
+		return true, nil
+	}
+	return false, err
 }
 
 // Reset sets a new random password, writes it to a file and logs everyone
@@ -118,7 +132,8 @@ func (m *Manager) check(ctx context.Context, address, name, password string) err
 		return ErrTooMany
 	}
 	hash, err := m.store.Password(ctx)
-	if err != nil {
+	isDefault := errors.Is(err, store.ErrNotFound)
+	if err != nil && !isDefault {
 		return err
 	}
 	select {
@@ -127,9 +142,11 @@ func (m *Manager) check(ctx context.Context, address, name, password string) err
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	ok, err := matches(hash, password)
-	if err != nil {
-		return err
+	ok := password == defaultPassword
+	if !isDefault {
+		if ok, err = matches(hash, password); err != nil {
+			return err
+		}
 	}
 	if !ok || name != username {
 		return ErrWrongPassword

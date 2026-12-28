@@ -2,7 +2,8 @@
 # .env.example saved as .env. See https://github.com/Mikaoverdose/Toyoko.
 #
 #   docker compose up -d
-#   docker compose exec server cat /data/initial-password
+#
+# Then log in as admin, password admin, and change the password in Settings.
 
 name: toyoko
 

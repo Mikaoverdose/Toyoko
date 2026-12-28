@@ -17,13 +17,9 @@ curl -fsSL -o .env https://raw.githubusercontent.com/Mikaoverdose/Toyoko/main/de
 docker compose up -d
 ```
 
-Read the password it made up, then change it under Settings:
+The UI is at `http://127.0.0.1:8080`, on that machine only. Log in as `admin` with the password `admin`, and **change the password under Settings right away**, before you turn on HTTPS: everyone knows the default.
 
-```bash
-docker compose exec server cat /data/initial-password
-```
-
-The UI is at `http://127.0.0.1:8080`, on that machine only. To open it from your own computer, use an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 your-server`), or HTTPS:
+To open the UI from your own computer, use an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 your-server`), or HTTPS:
 
 ### HTTPS
 
