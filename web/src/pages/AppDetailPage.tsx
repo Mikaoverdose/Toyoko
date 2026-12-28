@@ -1,5 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { ApiError } from '../api/client';
@@ -25,7 +25,20 @@ const views = ['Tree', 'Network', 'List'] as const;
 
 export default function AppDetailPage({ id }: { id: string }) {
     const host = useHost();
-    const { data: app, error, refetch, isFetching } = useQuery(appQueries.detail(host, id));
+    const queryClient = useQueryClient();
+    const {
+        data: app,
+        error,
+        refetch,
+        isFetching,
+    } = useQuery({
+        ...appQueries.detail(host, id),
+        // The list holds the same data, so show that while this app loads.
+        placeholderData: () =>
+            queryClient
+                .getQueryData(appQueries.list(host).queryKey)
+                ?.find((listed) => listed.id === id),
+    });
 
     if (error instanceof ApiError && error.status === 404) return <NotFoundPage />;
     if (!app) {
