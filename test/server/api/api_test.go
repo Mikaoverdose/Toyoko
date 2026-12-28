@@ -138,7 +138,7 @@ func TestNothingWorksWithoutLogin(t *testing.T) {
 		f.cookie = cookie
 		for _, path := range []string{
 			"GET /api/session", "GET /api/hosts", "POST /api/hosts", "DELETE /api/hosts/" + h.ID, "POST /api/hosts/" + h.ID + "/token",
-			"PUT /api/password", "GET /api/hosts/" + h.ID + "/apps", "POST /api/hosts/" + h.ID + "/containers/x/stop",
+			"PUT /api/username", "PUT /api/password", "GET /api/hosts/" + h.ID + "/apps", "POST /api/hosts/" + h.ID + "/containers/x/stop",
 			"GET /api/hosts/" + h.ID + "/containers/x/terminal", "GET /api/nope",
 		} {
 			method, path, _ := strings.Cut(path, " ")
@@ -167,6 +167,30 @@ func TestLoginCookie(t *testing.T) {
 	}
 	if res := f.do(t, "GET", "/api/session", "", nil); res.StatusCode != 401 {
 		t.Errorf("session after logout = %d, want 401", res.StatusCode)
+	}
+}
+
+func TestChangeUsername(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	for body, want := range map[string]int{
+		`{"current":"admin","username":"  "}`:     400,
+		`{"current":"admin","username":"a\nb"}`:   400,
+		`{"current":"nope","username":"mallory"}`: 400,
+	} {
+		if res := f.do(t, "PUT", "/api/username", body, nil); res.StatusCode != want {
+			t.Errorf("%s = %d, want %d", body, res.StatusCode, want)
+		}
+	}
+	type session struct{ Username string }
+	if got := decode[session](t, f.do(t, "GET", "/api/session", "", nil)); got.Username != "admin" {
+		t.Errorf("username after refused changes = %q", got.Username)
+	}
+	if res := f.do(t, "PUT", "/api/username", `{"current":"admin","username":" mika "}`, nil); res.StatusCode != 204 {
+		t.Fatalf("change = %d", res.StatusCode)
+	}
+	if got := decode[session](t, f.do(t, "GET", "/api/session", "", nil)); got.Username != "mika" {
+		t.Errorf("username = %q, want mika", got.Username)
 	}
 }
 

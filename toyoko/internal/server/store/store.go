@@ -1,5 +1,5 @@
-// Package store keeps the server's own data in SQLite: the password, who is
-// logged in, and the hosts. Passwords and tokens are only stored hashed.
+// Package store keeps the server's own data in SQLite: the username and
+// password, who is logged in, and the hosts. Passwords and tokens are only stored hashed.
 package store
 
 import (
@@ -58,20 +58,42 @@ func Open(ctx context.Context, path string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
-const passwordKey = "password"
+const (
+	usernameKey = "username"
+	passwordKey = "password"
+
+	setSetting = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value"
+)
+
+// Username returns the username, or ErrNotFound while the default one is in
+// use.
+func (s *Store) Username(ctx context.Context) (string, error) {
+	return s.setting(ctx, usernameKey)
+}
+
+func (s *Store) SetUsername(ctx context.Context, name string) error {
+	if _, err := s.db.ExecContext(ctx, setSetting, usernameKey, name); err != nil {
+		return fmt.Errorf("set username: %w", err)
+	}
+	return nil
+}
 
 // Password returns the password's hash, or ErrNotFound while the default one
 // is in use.
 func (s *Store) Password(ctx context.Context) (string, error) {
-	var hash string
-	err := s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", passwordKey).Scan(&hash)
+	return s.setting(ctx, passwordKey)
+}
+
+func (s *Store) setting(ctx context.Context, key string) (string, error) {
+	var value string
+	err := s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = ?", key).Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
 	if err != nil {
-		return "", fmt.Errorf("get password: %w", err)
+		return "", fmt.Errorf("get %s: %w", key, err)
 	}
-	return hash, nil
+	return value, nil
 }
 
 // SetPassword replaces the password's hash and ends every session, so that a
@@ -82,7 +104,7 @@ func (s *Store) SetPassword(ctx context.Context, hash string) error {
 		return fmt.Errorf("set password: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }() // does nothing after Commit
-	if _, err := tx.ExecContext(ctx, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", passwordKey, hash); err != nil {
+	if _, err := tx.ExecContext(ctx, setSetting, passwordKey, hash); err != nil {
 		return fmt.Errorf("set password: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions"); err != nil {

@@ -10,6 +10,10 @@ export function logout() {
     return sendJson<void>('POST', '/api/logout');
 }
 
+export function changeUsername(change: { current: string; username: string }) {
+    return sendJson<void>('PUT', '/api/username', change);
+}
+
 export function changePassword(passwords: { current: string; new: string }) {
     return sendJson<void>('PUT', '/api/password', passwords);
 }

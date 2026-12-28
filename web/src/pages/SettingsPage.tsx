@@ -1,14 +1,72 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { changePassword, logout } from '../api/mutations';
+import { changePassword, changeUsername, logout } from '../api/mutations';
 import { sessionQuery } from '../api/queries';
 import ThemePicker from '../components/common/ThemePicker';
 import type { Theme } from '../config/themes';
 
 const minPassword = 12;
 
-function PasswordForm() {
+function UsernameForm({ username }: { username: string }) {
+    const queryClient = useQueryClient();
+    const [change, setChange] = useState({ username, current: '' });
+    const mutation = useMutation({
+        mutationFn: changeUsername,
+        onSuccess: () => {
+            setChange((change) => ({ ...change, current: '' }));
+            return queryClient.invalidateQueries(sessionQuery());
+        },
+    });
+
+    return (
+        <form
+            className="dialog-form"
+            onSubmit={(event) => {
+                event.preventDefault();
+                mutation.mutate(change);
+            }}
+        >
+            <label>
+                Username
+                <input
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={64}
+                    value={change.username}
+                    required
+                    onChange={(event) => setChange({ ...change, username: event.target.value })}
+                />
+            </label>
+            <label>
+                Current password
+                <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={change.current}
+                    required
+                    onChange={(event) => setChange({ ...change, current: event.target.value })}
+                />
+            </label>
+            {mutation.isError && (
+                <p className="error-text" role="alert">
+                    {mutation.error.message}
+                </p>
+            )}
+            {mutation.isSuccess && <p role="status">Username changed.</p>}
+            <footer className="dialog-actions">
+                <button className="button" type="submit" disabled={mutation.isPending}>
+                    Change username
+                </button>
+            </footer>
+        </form>
+    );
+}
+
+function PasswordForm({ username }: { username: string }) {
     const [passwords, setPasswords] = useState({ current: '', new: '' });
     const mutation = useMutation({
         mutationFn: changePassword,
@@ -27,7 +85,7 @@ function PasswordForm() {
                 type="text"
                 name="username"
                 autoComplete="username"
-                value="admin"
+                value={username}
                 readOnly
                 hidden
             />
@@ -79,9 +137,10 @@ export default function SettingsPage({
     onThemeChange: (theme: Theme) => void;
 }) {
     const queryClient = useQueryClient();
+    const { data: session } = useQuery(sessionQuery());
     const end = useMutation({
         mutationFn: logout,
-        onSuccess: () => queryClient.setQueryData(sessionQuery().queryKey, false),
+        onSuccess: () => queryClient.setQueryData(sessionQuery().queryKey, null),
     });
 
     return (
@@ -104,7 +163,12 @@ export default function SettingsPage({
                 <h2 id="login-heading">
                     <span className="highlight">Login</span>
                 </h2>
-                <PasswordForm />
+                {session && (
+                    <>
+                        <UsernameForm username={session.username} />
+                        <PasswordForm username={session.username} />
+                    </>
+                )}
                 <div className="detail-actions">
                     <button
                         className="button button-white"

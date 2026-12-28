@@ -117,6 +117,38 @@ func TestLogoutEndsOpenRequests(t *testing.T) {
 	}
 }
 
+func TestChangeUsername(t *testing.T) {
+	t.Parallel()
+	m, dir := setup(t)
+	mine, err := m.Login(t.Context(), "a", "admin", first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Someone at an unlocked browser must not lock its owner out.
+	if err := m.ChangeUsername(t.Context(), "a", "wrong", "mallory"); !errors.Is(err, auth.ErrWrongPassword) {
+		t.Errorf("without the password = %v", err)
+	}
+	if err := m.ChangeUsername(t.Context(), "a", first, "mika"); err != nil {
+		t.Fatal(err)
+	}
+	if !alive(t, m, mine) {
+		t.Error("changing the username logged its own browser out")
+	}
+	if _, err := m.Login(t.Context(), "a", "admin", first); !errors.Is(err, auth.ErrWrongPassword) {
+		t.Errorf("old username = %v", err)
+	}
+	if _, err := m.Login(t.Context(), "a", "mika", first); err != nil {
+		t.Errorf("new username = %v", err)
+	}
+	// Reset is for who forgot the login, so the username must be known again.
+	if err := m.Reset(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Login(t.Context(), "a", "admin", readPassword(t, dir)); err != nil {
+		t.Errorf("after a reset = %v", err)
+	}
+}
+
 func TestChangePassword(t *testing.T) {
 	t.Parallel()
 	m, dir := setup(t)

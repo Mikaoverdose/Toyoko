@@ -16,7 +16,7 @@ export default function LoginPage() {
             queryClient.removeQueries({
                 predicate: ({ queryKey }) => queryKey[0] !== sessionQuery().queryKey[0],
             });
-            queryClient.setQueryData(sessionQuery().queryKey, true);
+            return queryClient.invalidateQueries(sessionQuery());
         },
     });
 

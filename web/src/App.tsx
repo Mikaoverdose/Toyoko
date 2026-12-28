@@ -8,15 +8,15 @@ import LoginPage from './pages/LoginPage';
 
 export default function App() {
     const [theme, changeTheme] = useTheme();
-    const { data: loggedIn, error, refetch } = useQuery(sessionQuery());
+    const { data: session, error, refetch } = useQuery(sessionQuery());
 
     return (
         <div className="desk" data-theme={theme}>
-            {loggedIn === undefined ? (
+            {session === undefined ? (
                 <div className="login">
                     <QueryState label="Toyoko" error={error} onRetry={() => void refetch()} />
                 </div>
-            ) : loggedIn ? (
+            ) : session ? (
                 <Workspace theme={theme} onThemeChange={changeTheme} />
             ) : (
                 <LoginPage />

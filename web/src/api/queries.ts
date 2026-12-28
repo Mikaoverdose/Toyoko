@@ -15,6 +15,7 @@ import type {
     Network,
     Volume,
 } from '../types/host.types';
+import type { Session } from '../types/session.types';
 import { ApiError, fetchJson, hostPath } from './client';
 
 // Everything about a host is refreshed by Docker events (useDockerEvents).
@@ -22,15 +23,15 @@ import { ApiError, fetchJson, hostPath } from './client';
 const healthInterval = 10_000;
 const hostsInterval = 5_000;
 
+// null when nobody is logged in.
 export const sessionQuery = () =>
     queryOptions({
         queryKey: ['session'],
         queryFn: async ({ signal }) => {
             try {
-                await fetchJson<void>('/api/session', signal);
-                return true;
+                return await fetchJson<Session>('/api/session', signal);
             } catch (error) {
-                if (error instanceof ApiError && error.status === 401) return false;
+                if (error instanceof ApiError && error.status === 401) return null;
                 throw error;
             }
         },

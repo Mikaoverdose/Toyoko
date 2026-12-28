@@ -9,7 +9,7 @@ import App from './App.tsx';
 // Any request can find out that the login has ended; the login page follows.
 function onError(error: Error) {
     if (error instanceof ApiError && error.status === 401)
-        queryClient.setQueryData(sessionQuery().queryKey, false);
+        queryClient.setQueryData(sessionQuery().queryKey, null);
 }
 
 const queryClient = new QueryClient({

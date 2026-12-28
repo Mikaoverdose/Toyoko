@@ -22,8 +22,9 @@ import (
 const (
 	cookieName = "toyoko_session"
 	// maxBody is for the server's own requests; agents have their own limit.
-	maxBody     = 16 << 10
-	maxHostName = 64
+	maxBody = 16 << 10
+	// maxName is for hosts and the username.
+	maxName = 64
 )
 
 // Server serves the HTTP API.
@@ -41,8 +42,9 @@ func New(auth *auth.Manager, hosts *hosts.Registry, agentImage string, log *slog
 // Handler returns the API routes, and ui for everything outside /api/.
 func (s *Server) Handler(ui http.Handler) http.Handler {
 	private := http.NewServeMux()
-	private.HandleFunc("GET /api/session", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	private.HandleFunc("GET /api/session", s.session)
 	private.HandleFunc("POST /api/logout", s.logout)
+	private.HandleFunc("PUT /api/username", s.changeUsername)
 	private.HandleFunc("PUT /api/password", s.changePassword)
 	private.HandleFunc("GET /api/hosts", s.listHosts)
 	private.HandleFunc("POST /api/hosts", s.addHost)
@@ -119,7 +121,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	address := clientAddress(r)
-	token, err := s.auth.Login(r.Context(), address, body.Username, body.Password)
+	token, err := s.auth.Login(r.Context(), address, strings.TrimSpace(body.Username), body.Password)
 	if err != nil {
 		s.passwordError(w, address, http.StatusUnauthorized, "wrong username or password", err)
 		return
@@ -127,6 +129,19 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	s.log.Info("login", slog.String("address", address))
 	setCookie(w, r, token, auth.SessionLength)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type session struct {
+	Username string `json:"username"`
+}
+
+func (s *Server) session(w http.ResponseWriter, r *http.Request) {
+	username, err := s.auth.Username(r.Context())
+	if err != nil {
+		s.serverError(w, "get session", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, session{Username: username})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -139,6 +154,27 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setCookie(w, r, "", -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Current  string `json:"current"`
+		Username string `json:"username"`
+	}
+	if !readBody(w, r, &body) {
+		return
+	}
+	name, ok := validName(w, body.Username)
+	if !ok {
+		return
+	}
+	address := clientAddress(r)
+	if err := s.auth.ChangeUsername(r.Context(), address, body.Current, name); err != nil {
+		s.passwordError(w, address, http.StatusBadRequest, "wrong password", err)
+		return
+	}
+	s.log.Info("username changed", slog.String("address", address))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -251,9 +287,8 @@ func (s *Server) addHost(w http.ResponseWriter, r *http.Request) {
 	if !readBody(w, r, &body) {
 		return
 	}
-	name := strings.TrimSpace(body.Name)
-	if name == "" || len(name) > maxHostName || strings.ContainsFunc(name, func(c rune) bool { return !unicode.IsPrint(c) }) {
-		writeError(w, http.StatusBadRequest, "the name must have 1 to 64 characters")
+	name, ok := validName(w, body.Name)
+	if !ok {
 		return
 	}
 	id, token, err := s.hosts.Add(r.Context(), name)
@@ -321,6 +356,15 @@ func readBody(w http.ResponseWriter, r *http.Request, into any) bool {
 		return false
 	}
 	return true
+}
+
+func validName(w http.ResponseWriter, name string) (string, bool) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > maxName || strings.ContainsFunc(name, func(c rune) bool { return !unicode.IsPrint(c) }) {
+		writeError(w, http.StatusBadRequest, "the name must have 1 to 64 characters")
+		return "", false
+	}
+	return name, true
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

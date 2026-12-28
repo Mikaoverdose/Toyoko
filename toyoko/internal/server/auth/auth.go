@@ -31,7 +31,7 @@ var (
 )
 
 const (
-	username = "admin"
+	defaultUsername = "admin"
 	// defaultPassword works until another one is set. It is shorter than
 	// minPassword, so nobody can go back to it.
 	defaultPassword = "admin"
@@ -97,8 +97,17 @@ func (m *Manager) DefaultPassword(ctx context.Context) (bool, error) {
 	return false, err
 }
 
-// Reset sets a new random password, writes it to a file and logs everyone
-// out.
+// Username returns the current username.
+func (m *Manager) Username(ctx context.Context) (string, error) {
+	name, err := m.store.Username(ctx)
+	if errors.Is(err, store.ErrNotFound) {
+		return defaultUsername, nil
+	}
+	return name, err
+}
+
+// Reset goes back to the default username, sets a new random password, writes
+// it to a file and logs everyone out.
 func (m *Manager) Reset(ctx context.Context) error {
 	password := rand.Text()
 	hash, err := hashPassword(password)
@@ -110,24 +119,32 @@ func (m *Manager) Reset(ctx context.Context) error {
 	if err := os.WriteFile(path, []byte(password+"\n"), 0o600); err != nil {
 		return fmt.Errorf("write password: %w", err)
 	}
+	if err := m.store.SetUsername(ctx, defaultUsername); err != nil {
+		return err
+	}
 	if err := m.store.SetPassword(ctx, hash); err != nil {
 		return err
 	}
-	m.log.Info("made a new password; log in with it and change it in Settings", slog.String("file", path))
+	m.log.Info("made a new password; log in with it as admin and change it in Settings", slog.String("file", path))
 	return nil
 }
 
 // Login checks the username and password and starts a session. address is who is asking.
 func (m *Manager) Login(ctx context.Context, address, name, password string) (token string, err error) {
-	if err := m.check(ctx, address, name, password); err != nil {
+	username, err := m.Username(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err := m.check(ctx, address, password, name == username); err != nil {
 		return "", err
 	}
 	return m.startSession(ctx)
 }
 
 // check counts the attempt before it hashes, so that attempts sent all at
-// once are limited too.
-func (m *Manager) check(ctx context.Context, address, name, password string) error {
+// once are limited too. With the wrong username it fails like it does with
+// the wrong password, and takes as long.
+func (m *Manager) check(ctx context.Context, address, password string, rightName bool) error {
 	if !m.attempt(address) {
 		return ErrTooMany
 	}
@@ -148,7 +165,7 @@ func (m *Manager) check(ctx context.Context, address, name, password string) err
 			return err
 		}
 	}
-	if !ok || name != username {
+	if !ok || !rightName {
 		return ErrWrongPassword
 	}
 	m.mu.Lock()
@@ -224,13 +241,22 @@ func (m *Manager) Logout(ctx context.Context, token string) error {
 	return err
 }
 
+// ChangeUsername needs the password, like ChangePassword, so that an open
+// browser alone can't lock its owner out.
+func (m *Manager) ChangeUsername(ctx context.Context, address, password, name string) error {
+	if err := m.check(ctx, address, password, true); err != nil {
+		return err
+	}
+	return m.store.SetUsername(ctx, name)
+}
+
 // ChangePassword logs everyone out and returns a new session for the browser
 // that asked.
 func (m *Manager) ChangePassword(ctx context.Context, address, current, next string) (token string, err error) {
 	if len([]rune(next)) < minPassword {
 		return "", ErrTooShort
 	}
-	if err := m.check(ctx, address, username, current); err != nil {
+	if err := m.check(ctx, address, current, true); err != nil {
 		return "", err
 	}
 	hash, err := hashPassword(next)
