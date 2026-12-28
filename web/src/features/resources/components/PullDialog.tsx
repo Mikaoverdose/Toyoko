@@ -40,13 +40,7 @@ function addStep(pull: Pull, step: PullProgress): Pull {
 }
 
 // Pulls an image and shows how far it is. Leaving the page stops the pull.
-export default function PullDialog({
-    trigger,
-    image = '',
-}: {
-    trigger: ReactElement;
-    image?: string;
-}) {
+export default function PullDialog({ trigger, image }: { trigger: ReactElement; image: string }) {
     const host = useHost();
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);

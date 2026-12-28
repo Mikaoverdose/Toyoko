@@ -82,27 +82,17 @@ export default function ImagesPage({
             columns={['Name', 'Used by', 'Size', 'Created']}
             onClearSearch={query ? onClearSearch : undefined}
             actions={
-                <>
-                    <PruneDialog
-                        images={list.filter(({ usedBy }) => !usedBy.length)}
-                        onPrune={async (ids) => {
-                            const result = await pruneImages(host, ids);
-                            void queryClient.invalidateQueries({
-                                queryKey: diskQuery(host).queryKey,
-                            });
-                            await queryClient.invalidateQueries({ queryKey: hostKey(host) });
-                            return result;
-                        }}
-                    />
-                    <PullDialog
-                        trigger={
-                            <button className="button" type="button">
-                                <Download size={17} aria-hidden="true" />
-                                Pull image
-                            </button>
-                        }
-                    />
-                </>
+                <PruneDialog
+                    images={list.filter(({ usedBy }) => !usedBy.length)}
+                    onPrune={async (ids) => {
+                        const result = await pruneImages(host, ids);
+                        void queryClient.invalidateQueries({
+                            queryKey: diskQuery(host).queryKey,
+                        });
+                        await queryClient.invalidateQueries({ queryKey: hostKey(host) });
+                        return result;
+                    }}
+                />
             }
         >
             {shown.map((image) => (
