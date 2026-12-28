@@ -1,17 +1,11 @@
 import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react';
 import type { Edge, FitViewOptions, Node, NodeProps, NodeTypes } from '@xyflow/react';
-import {
-    Box,
-    CircleAlert,
-    CircleCheck,
-    LayoutGrid,
-    LoaderCircle,
-    Network,
-    Package,
-} from 'lucide-react';
+import { CircleAlert, CircleCheck, LayoutGrid, LoaderCircle, Network } from 'lucide-react';
 import { memo, useMemo } from 'react';
 import Doodle from '../../../components/common/Doodle';
-import { plural } from '../../../utils/format';
+import { plural, shortImage } from '../../../utils/format';
+import { imageName, serviceRole } from '../serviceRoles';
+import type { ServiceRole } from '../serviceRoles';
 import type { Application, Container } from '../../../types/app.types';
 
 type GraphNode = Node<
@@ -19,6 +13,10 @@ type GraphNode = Node<
         kind: 'application' | 'network' | 'service' | 'container';
         title: string;
         subtitle: string;
+        // The full subtitle, when the shown one is shortened.
+        hint?: string;
+        role?: ServiceRole;
+        showRole?: boolean;
         selected?: boolean;
         status?: Container['health'];
         onSelect?: (name: string) => void;
@@ -26,7 +24,6 @@ type GraphNode = Node<
     'sticker'
 >;
 
-const nodeIcons = { application: LayoutGrid, network: Network, service: Package, container: Box };
 const fitOptions = { padding: '5%', maxZoom: 1.05 } satisfies FitViewOptions;
 const gap = 80;
 const nodeHeight = 56;
@@ -39,18 +36,22 @@ const nodeStates = {
 };
 
 const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
-    const { kind, title, subtitle, selected, status, onSelect } = data;
-    const Icon = nodeIcons[kind];
+    const { kind, title, subtitle, hint, role, showRole, selected, status, onSelect } = data;
+    const Icon = role?.icon ?? (kind === 'network' ? Network : LayoutGrid);
+    const roleClass = role ? `role-${role.id}` : '';
     const state = status && nodeStates[status];
     const contents = (
         <>
-            <span className={`small-icon ${status === 'degraded' ? 'status-degraded' : ''}`}>
+            <span className={`small-icon ${status === 'degraded' ? 'status-degraded' : roleClass}`}>
                 <Icon size={16} aria-hidden="true" />
             </span>
             <span className="graph-node-label">
                 <strong>{title}</strong>
-                <small>{subtitle}</small>
+                <small title={hint}>{subtitle}</small>
             </span>
+            {showRole && role?.label && (
+                <span className={`graph-node-role ${roleClass}`}>{role.label}</span>
+            )}
             {state && (
                 <state.icon
                     className={`graph-node-status ${state.className}`}
@@ -110,21 +111,30 @@ function buildGraph(
 
     for (const service of app.services) {
         const serviceId = `service-${service.name}`;
+        const role = serviceRole(service);
         const size = Math.max(1, service.containers.length);
         if (!network) {
-            addNode(serviceId, 232, (row + (size - 1) / 2) * gap, 176, {
+            addNode(serviceId, 232, (row + (size - 1) / 2) * gap, 224, {
                 kind: 'service',
                 title: service.name,
-                subtitle: service.image,
+                subtitle: imageName(shortImage(service.image)),
+                hint: service.image,
+                role,
+                showRole: true,
             });
             connect('root', serviceId);
         }
         for (const container of service.containers) {
-            const subtitle = container.status.toLowerCase();
-            addNode(container.name, network ? 265 : 472, row * gap, 208, {
+            const status = container.status.toLowerCase();
+            addNode(container.name, network ? 265 : 520, row * gap, network ? 272 : 208, {
                 kind: 'container',
                 title: container.name,
-                subtitle,
+                // The check mark already says healthy.
+                subtitle: status.replace(' (healthy)', ''),
+                hint: status,
+                role,
+                // The tree shows it on the service next to it.
+                showRole: network,
                 status: container.health,
                 selected: container.name === selected,
                 onSelect,

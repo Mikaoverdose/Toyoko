@@ -36,6 +36,24 @@
     --color-outofsync-bg: #fbeedc;
     --color-unknown: #67534d;
 
+    /* What a service does, on the resource map. */
+    --color-role-proxy: #4f4196;
+    --color-role-proxy-bg: #e7e0fa;
+    --color-role-web: #8c2f63;
+    --color-role-web-bg: #fbdcea;
+    --color-role-api: #1f5a8e;
+    --color-role-api-bg: #d6e8fb;
+    --color-role-ai: #7a2b91;
+    --color-role-ai-bg: #f3daf9;
+    --color-role-worker: #14605c;
+    --color-role-worker-bg: #cfefec;
+    --color-role-job: #5f4b44;
+    --color-role-job-bg: #ece3dd;
+    --color-role-database: #665000;
+    --color-role-database-bg: #f9ebb4;
+    --color-role-cache: #8a4416;
+    --color-role-cache-bg: #fddcc6;
+
     --radius-sticker: 22px;
     --radius-control: 14px;
     --radius-node: 16px;

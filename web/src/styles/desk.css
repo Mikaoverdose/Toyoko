@@ -685,9 +685,20 @@ h2 {
 .graph-node-network small {
     color: var(--color-ink);
 }
+.graph-node-role {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
 .graph-node-status {
     flex: none;
     margin-left: auto;
+}
+.graph-node-role + .graph-node-status {
+    margin-left: 0;
 }
 .graph-canvas .react-flow__handle {
     opacity: 0;
@@ -727,6 +738,39 @@ h2 {
     border-radius: 9px;
     background: var(--color-chip);
     color: var(--color-ink);
+}
+
+.role-proxy {
+    background: var(--color-role-proxy-bg);
+    color: var(--color-role-proxy);
+}
+.role-web {
+    background: var(--color-role-web-bg);
+    color: var(--color-role-web);
+}
+.role-api {
+    background: var(--color-role-api-bg);
+    color: var(--color-role-api);
+}
+.role-ai {
+    background: var(--color-role-ai-bg);
+    color: var(--color-role-ai);
+}
+.role-worker {
+    background: var(--color-role-worker-bg);
+    color: var(--color-role-worker);
+}
+.role-job {
+    background: var(--color-role-job-bg);
+    color: var(--color-role-job);
+}
+.role-database {
+    background: var(--color-role-database-bg);
+    color: var(--color-role-database);
+}
+.role-cache {
+    background: var(--color-role-cache-bg);
+    color: var(--color-role-cache);
 }
 
 .small-icon.status-degraded {
