@@ -81,14 +81,6 @@ func TestPruneImagesAgainstDocker(t *testing.T) {
 	}
 }
 
-func TestPullAgainstDocker(t *testing.T) {
-	t.Parallel()
-	d := newNode(t)
-	if err := d.PullImage(context.Background(), "redis:toyoko-no-such-tag", func(node.PullProgress) error { return nil }); !errors.Is(err, node.ErrNotFound) {
-		t.Errorf("pulling a missing tag = %v, want ErrNotFound", err)
-	}
-}
-
 func TestNetworksAgainstDocker(t *testing.T) {
 	t.Parallel()
 	d, ctx := newNode(t), context.Background()

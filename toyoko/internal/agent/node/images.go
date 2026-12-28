@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	cerrdefs "github.com/containerd/errdefs"
-	"github.com/moby/moby/api/types/jsonstream"
 	"github.com/moby/moby/client"
 )
 
@@ -33,15 +32,6 @@ type Pruned struct {
 	// Kept has the IDs of what Docker refused to delete, e.g. because a
 	// container started using it after the user looked.
 	Kept []string `json:"kept"`
-}
-
-// PullProgress is one step of an image pull. Layer is empty for messages
-// about the whole image; Total is 0 when Docker does not know the size.
-type PullProgress struct {
-	Layer   string `json:"layer"`
-	Status  string `json:"status"`
-	Current int64  `json:"current"`
-	Total   int64  `json:"total"`
 }
 
 // Images lists every image, without the intermediate layers of builds.
@@ -96,47 +86,6 @@ func containerName(names []string) string {
 		return ""
 	}
 	return strings.TrimPrefix(names[0], "/")
-}
-
-// PullImage downloads an image and calls fn with each step. It returns
-// ErrNotFound when the image does not exist or needs a login; registries
-// don't say which. When ctx ends, the pull is cancelled.
-func (d *Docker) PullImage(ctx context.Context, ref string, fn func(PullProgress) error) error {
-	res, err := d.client.ImagePull(ctx, ref, client.ImagePullOptions{})
-	if err != nil {
-		return pullErr(ref, err)
-	}
-	defer res.Close()
-	for message, err := range res.JSONMessages(ctx) {
-		if err != nil {
-			return pullErr(ref, err)
-		}
-		if message.Error != nil {
-			return pullErr(ref, message.Error)
-		}
-		step := PullProgress{Layer: message.ID, Status: message.Status}
-		if message.Progress != nil {
-			step.Current, step.Total = message.Progress.Current, message.Progress.Total
-		}
-		if err := fn(step); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func pullErr(ref string, err error) error {
-	var remote *jsonstream.Error
-	missing := cerrdefs.IsNotFound(err) || cerrdefs.IsUnauthorized(err) || cerrdefs.IsPermissionDenied(err)
-	if errors.As(err, &remote) {
-		// Errors inside the stream only have a text.
-		missing = strings.Contains(remote.Message, "not found") || strings.Contains(remote.Message, "manifest unknown") ||
-			strings.Contains(remote.Message, "denied") || strings.Contains(remote.Message, "unauthorized")
-	}
-	if missing {
-		return fmt.Errorf("pull %s: %w: %v", ref, ErrNotFound, err)
-	}
-	return fmt.Errorf("pull %s: %w", ref, err)
 }
 
 // PruneImages deletes the images with these IDs, except those that a container

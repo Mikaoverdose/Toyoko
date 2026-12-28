@@ -2,13 +2,10 @@ package node_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 	"testing"
-
-	"toyoko/internal/agent/node"
 )
 
 func writeJSON(body string) http.HandlerFunc {
@@ -60,33 +57,5 @@ func TestPruneImagesKeepsUsed(t *testing.T) {
 	}
 	if result.Deleted != 1 || strings.Join(result.Kept, ",") != "sha256:used" || strings.Join(deleted, ",") != "app:1,app:2" {
 		t.Errorf("deleted %v, result %+v; want only app deleted and redis kept", deleted, result)
-	}
-}
-
-func TestPullImage(t *testing.T) {
-	tests := []struct {
-		name, body string
-		missing    bool
-	}{
-		{"done", `{"status":"Downloading","id":"l1","progressDetail":{"current":5,"total":10}}` + "\n", false},
-		// The registry's answer can come after the stream has started, with
-		// status 200.
-		{"unknown tag", `{"errorDetail":{"message":"manifest unknown"},"error":"manifest unknown"}` + "\n", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			d := newDocker(t, map[string]http.HandlerFunc{"/images/create": writeJSON(tt.body)})
-			var steps []node.PullProgress
-			err := d.PullImage(context.Background(), "redis:alpine", func(p node.PullProgress) error {
-				steps = append(steps, p)
-				return nil
-			})
-			if errors.Is(err, node.ErrNotFound) != tt.missing || (err != nil) != tt.missing {
-				t.Errorf("err = %v, want missing %t", err, tt.missing)
-			}
-			if !tt.missing && (len(steps) != 1 || steps[0].Current != 5 || steps[0].Total != 10) {
-				t.Errorf("steps = %+v", steps)
-			}
-		})
 	}
 }

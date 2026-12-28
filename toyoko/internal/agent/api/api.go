@@ -26,7 +26,6 @@ type Node interface {
 	Stats(ctx context.Context, id string, fn func(node.Stats) error) error
 	Exec(ctx context.Context, id, shell string, cols, rows uint) (node.Terminal, error)
 	Images(ctx context.Context) ([]node.Image, error)
-	PullImage(ctx context.Context, ref string, fn func(node.PullProgress) error) error
 	PruneImages(ctx context.Context, ids []string) (node.Pruned, error)
 	Volumes(ctx context.Context) ([]node.Volume, error)
 	VolumeSizes(ctx context.Context) (map[string]int64, error)
@@ -75,7 +74,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/host", s.host)
 	mux.HandleFunc("GET /api/host/disk", s.disk)
 	mux.HandleFunc("GET /api/images", s.listImages)
-	mux.HandleFunc("GET /api/images/pull", s.pullImage)
 	mux.HandleFunc("POST /api/images/prune", s.pruneImages)
 	mux.HandleFunc("GET /api/volumes", s.listVolumes)
 	mux.HandleFunc("GET /api/volumes/sizes", s.volumeSizes)

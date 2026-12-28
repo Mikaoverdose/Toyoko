@@ -9,9 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
-
 	"toyoko/internal/agent/node"
 )
 
@@ -21,13 +18,6 @@ func (f *fakeNode) call(format string, args ...any) error {
 }
 
 func (f *fakeNode) Images(context.Context) ([]node.Image, error) { return f.images, f.err }
-
-func (f *fakeNode) PullImage(_ context.Context, ref string, fn func(node.PullProgress) error) error {
-	if err := f.call("pull %s", ref); err != nil {
-		return err
-	}
-	return fn(node.PullProgress{Layer: "l1", Status: "Downloading", Current: 5, Total: 10})
-}
 
 func (f *fakeNode) PruneImages(_ context.Context, ids []string) (node.Pruned, error) {
 	return node.Pruned{Deleted: len(ids), Kept: []string{}}, f.call("prune images %s", strings.Join(ids, ","))
@@ -110,31 +100,5 @@ func TestResourceLists(t *testing.T) {
 	}
 	if code, body := get(t, h, "/api/volumes/sizes"); code != 200 || body["data"] != float64(3) {
 		t.Errorf("sizes = %d %v", code, body)
-	}
-}
-
-func TestPullImage(t *testing.T) {
-	ctx := testContext(t)
-	n := &fakeNode{}
-	conn := dial(t, ctx, n, "/api/images/pull?ref=redis")
-	var step node.PullProgress
-	if err := wsjson.Read(ctx, conn, &step); err != nil || step.Current != 5 || step.Total != 10 {
-		t.Fatalf("progress = %+v, %v", step, err)
-	}
-	if _, _, err := conn.Read(ctx); websocket.CloseStatus(err) != websocket.StatusNormalClosure {
-		t.Errorf("end = %v, want a normal close", err)
-	}
-	// Without a tag Docker would pull every tag of the repository.
-	if got := strings.Join(n.calls, ";"); got != "pull redis:latest" {
-		t.Errorf("calls = %q", got)
-	}
-
-	conn = dial(t, ctx, &fakeNode{actionErr: fmt.Errorf("x: %w", node.ErrNotFound)}, "/api/images/pull?ref=nope")
-	var end websocket.CloseError
-	if _, _, err := conn.Read(ctx); !errors.As(err, &end) || !strings.Contains(end.Reason, "image not found") {
-		t.Errorf("missing image = %v, want the reason", err)
-	}
-	if code, _ := get(t, newTestServer(t, n), "/api/images/pull?ref=Not%20Valid"); code != 400 {
-		t.Errorf("invalid name = %d, want 400", code)
 	}
 }

@@ -1,13 +1,10 @@
 package api
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"regexp"
-
-	"github.com/distribution/reference"
 
 	"toyoko/internal/agent/node"
 )
@@ -35,28 +32,6 @@ func (s *Server) listImages(w http.ResponseWriter, r *http.Request) {
 		out = append(out, image{Image: i, Update: s.updates.Available(i)})
 	}
 	writeJSON(w, http.StatusOK, out)
-}
-
-// pullImage pulls ?ref= and streams the progress. Closing the socket cancels
-// the pull.
-func (s *Server) pullImage(w http.ResponseWriter, r *http.Request) {
-	named, err := reference.ParseDockerRef(r.URL.Query().Get("ref"))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "not a valid image name")
-		return
-	}
-	ref := reference.FamiliarString(named)
-	s.stream(w, r, "pull", func(ctx context.Context, send func(any) error) error {
-		err := s.node.PullImage(ctx, ref, func(p node.PullProgress) error { return send(p) })
-		if errors.Is(err, node.ErrNotFound) {
-			s.log.Warn("pull image", slog.Any("err", err))
-			return streamError("image not found, or it needs a registry login")
-		}
-		if err == nil {
-			s.log.Info("pull image", slog.String("image", ref))
-		}
-		return err
-	})
 }
 
 // pruneImages deletes the unused images the user picked.
