@@ -1,0 +1,14 @@
+#!/bin/sh
+# Formats the staged web files with Biome and stages the result.
+# Enable once per clone: git config core.hooksPath .githooks
+set -e
+
+git diff --cached --name-only --diff-filter=ACMR -- web | while IFS= read -r file; do
+    # Staging a partly staged file again would commit the changes left out on purpose.
+    if ! git diff --quiet -- "$file"; then
+        echo "pre-commit: $file is partly staged, not formatted" >&2
+        continue
+    fi
+    bun run --silent --cwd web biome format --write --no-errors-on-unmatched --log-level=warn "${file#web/}" </dev/null
+    git add -- "$file"
+done

@@ -87,3 +87,9 @@ cd deploy && docker compose up -d
 ## Development
 
 See [toyoko/README.md](toyoko/README.md) for the Go side and [docs/plan.md](docs/plan.md) for what comes next.
+
+A pre-commit hook formats staged `web/` files with Biome. It needs [bun](https://bun.sh) and the installed `web/` dependencies. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
