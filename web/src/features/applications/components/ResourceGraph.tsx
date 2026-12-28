@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import { memo, useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { networksQuery, volumesQuery } from '../../../api/queries';
+import { containerQueries, networksQuery, volumesQuery } from '../../../api/queries';
 import Doodle from '../../../components/common/Doodle';
 import { useHost } from '../../../hooks/useHost';
 import { plural, shortImage } from '../../../utils/format';
 import { imageName, serviceRole } from '../serviceRoles';
 import type { ServiceRole } from '../serviceRoles';
-import type { Application, Container } from '../../../types/app.types';
+import type { Application, Container, ContainerSummary } from '../../../types/app.types';
 import type { Network, Volume } from '../../../types/host.types';
 
 type GraphNode = Node<
@@ -29,6 +29,8 @@ type GraphNode = Node<
         // The full subtitle, when the shown one is shortened.
         hint?: string;
         role?: ServiceRole;
+        // Open to the outside, e.g. ":80 :443".
+        ports?: string;
         selected?: boolean;
         status?: Container['health'];
         onSelect?: (name: string) => void;
@@ -60,7 +62,7 @@ const nodeStates = {
 };
 
 const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
-    const { kind, title, subtitle, hint, role, selected, status, onSelect } = data;
+    const { kind, title, subtitle, hint, role, ports, selected, status, onSelect } = data;
     const Icon =
         role?.icon ?? (kind === 'service' || kind === 'container' ? Package : kindIcons[kind]);
     const roleClass = role ? `role-${role.id}` : '';
@@ -74,7 +76,10 @@ const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
                 <Icon size={16} aria-hidden="true" />
             </span>
             <span className="graph-node-label">
-                <span className="graph-node-kind">{kindNames[kind]}</span>
+                <span className="graph-node-kind">
+                    {kindNames[kind]}
+                    {ports && ` ${ports}`}
+                </span>
                 <strong>{title}</strong>
                 <small title={hint}>{subtitle}</small>
             </span>
@@ -110,10 +115,20 @@ const StickerNode = memo(function StickerNode({ data }: NodeProps<GraphNode>) {
 
 const nodeTypes = { sticker: StickerNode } satisfies NodeTypes;
 
+// The host's side of ports like "0.0.0.0:8080->80/tcp". Docker lists each one
+// again for IPv6.
+function openPorts(ports: string[] = []) {
+    const published = ports
+        .filter((port) => port.includes('->'))
+        .map((port) => port.split('->')[0].split(':').at(-1));
+    return [...new Set(published)].map((port) => `:${port}`).join(' ');
+}
+
 function buildGraph(
     app: Application,
     volumes: Volume[],
     networks: Network[],
+    containers: ContainerSummary[],
     network: boolean,
     selected: string | null,
     onSelect: (name: string) => void,
@@ -191,6 +206,7 @@ function buildGraph(
                 subtitle: status.replace(' (healthy)', ''),
                 hint: status,
                 role,
+                ports: openPorts(containers.find(({ id }) => id === container.id)?.ports),
                 status: container.health,
                 selected: container.name === selected,
                 onSelect,
@@ -271,13 +287,23 @@ export default function ResourceGraph({
     const host = useHost();
     const volumes = useQuery(volumesQuery(host));
     const networks = useQuery(networksQuery(host));
+    const containers = useQuery(containerQueries.list(host));
     const { nodes, edges, height } = useMemo(
-        () => buildGraph(app, volumes.data ?? [], networks.data ?? [], network, selected, onSelect),
-        [app, volumes.data, networks.data, network, selected, onSelect],
+        () =>
+            buildGraph(
+                app,
+                volumes.data ?? [],
+                networks.data ?? [],
+                containers.data ?? [],
+                network,
+                selected,
+                onSelect,
+            ),
+        [app, volumes.data, networks.data, containers.data, network, selected, onSelect],
     );
 
     // The map is fitted to its frame once, so wait for everything on it.
-    if (volumes.isPending || networks.isPending) {
+    if (volumes.isPending || networks.isPending || containers.isPending) {
         return (
             <p className="sticker empty-state" role="status">
                 Loading the resource map…
@@ -285,7 +311,11 @@ export default function ResourceGraph({
         );
     }
 
-    const missing = [!volumes.data && 'volumes', !networks.data && 'networks'].filter(Boolean);
+    const missing = [
+        !volumes.data && 'volumes',
+        !networks.data && 'networks',
+        !containers.data && 'ports',
+    ].filter(Boolean);
 
     return (
         <section
