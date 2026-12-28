@@ -76,10 +76,3 @@ export type Pruned = {
     // IDs of what Docker refused to delete.
     kept: string[];
 };
-
-export type PullProgress = {
-    layer: string;
-    status: string;
-    current: number;
-    total: number;
-};

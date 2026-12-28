@@ -11,7 +11,6 @@ export default function ResourcePage({
     actions,
     query,
     columns,
-    rowActions = false,
     children,
     onClearSearch,
 }: {
@@ -20,8 +19,6 @@ export default function ResourcePage({
     actions: ReactNode;
     query: { data: unknown; error: Error | null; refetch: () => unknown };
     columns: string[];
-    // Rows end with a cell of buttons.
-    rowActions?: boolean;
     children: ReactNode[];
     // Set while a search is active.
     onClearSearch?: () => void;
@@ -71,11 +68,6 @@ export default function ResourcePage({
                                         {column}
                                     </th>
                                 ))}
-                                {rowActions && (
-                                    <th scope="col">
-                                        <span className="sr-only">Actions</span>
-                                    </th>
-                                )}
                             </tr>
                         </thead>
                         <tbody>{children}</tbody>

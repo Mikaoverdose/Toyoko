@@ -1451,22 +1451,8 @@ h2 {
 }
 
 /* Images, volumes and networks */
-/* Keeps its hidden column title from widening the page on phones. */
-.resource-table {
-    position: relative;
-}
 .resource-table td:first-child {
     white-space: normal;
-}
-.resource-table td .round-button {
-    display: grid;
-    background: transparent;
-}
-.resource-table td .round-button:hover {
-    background: var(--color-tint-2);
-}
-.resource-table td .round-button:disabled {
-    opacity: 0.35;
 }
 .resource-table td:nth-child(n + 3) {
     white-space: nowrap;
@@ -1474,12 +1460,6 @@ h2 {
 .resource-table td .chip {
     margin-block: 2px;
 }
-.table-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-}
-
 .prune-list {
     display: grid;
     gap: 6px;
@@ -1500,31 +1480,6 @@ h2 {
     display: inline;
     vertical-align: -2px;
 }
-.pull-progress {
-    display: block;
-    width: 100%;
-    height: 14px;
-    overflow: hidden;
-    border: 0;
-    border-radius: 999px;
-    appearance: none;
-    background: var(--color-tint-2);
-}
-/* Two rules: a browser drops a whole rule over one selector it doesn't know. */
-.pull-progress::-webkit-progress-bar {
-    background: transparent;
-}
-.pull-progress::-webkit-progress-value {
-    background: var(--color-accent);
-    transition: width 0.2s;
-}
-.pull-progress::-moz-progress-bar {
-    background: var(--color-accent);
-}
-.pull-progress:indeterminate::-moz-progress-bar {
-    background: transparent;
-}
-
 /* Hosts and login */
 .host-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));

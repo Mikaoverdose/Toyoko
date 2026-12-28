@@ -1,21 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { pruneImages } from '../api/mutations';
 import { diskQuery, hostKey, imagesQuery } from '../api/queries';
 import UpdateChip from '../components/common/UpdateChip';
 import PruneDialog from '../features/resources/components/PruneDialog';
-import PullDialog from '../features/resources/components/PullDialog';
 import ResourcePage from '../features/resources/components/ResourcePage';
 import UsedBy from '../features/resources/components/UsedBy';
 import { useHost } from '../hooks/useHost';
 import type { Image } from '../types/host.types';
 import { formatBytes, shortImage } from '../utils/format';
 
-const imageName = ({ id, tags }: Image) => tags[0] ?? shortImage(id);
-
 function ImageRow({ image }: { image: Image }) {
-    const name = imageName(image);
-
     return (
         <tr>
             <td>
@@ -34,25 +29,6 @@ function ImageRow({ image }: { image: Image }) {
             </td>
             <td>{formatBytes(image.size)}</td>
             <td>{new Date(image.created * 1000).toLocaleDateString()}</td>
-            <td>
-                <div className="table-actions">
-                    {image.tags.length > 0 && (
-                        <PullDialog
-                            image={name}
-                            trigger={
-                                <button
-                                    className="round-button"
-                                    type="button"
-                                    aria-label={`Pull ${name} again`}
-                                    title="Pull again"
-                                >
-                                    <Download size={17} aria-hidden="true" />
-                                </button>
-                            }
-                        />
-                    )}
-                </div>
-            </td>
         </tr>
     );
 }
@@ -77,7 +53,6 @@ export default function ImagesPage({
         <ResourcePage
             icon={Layers}
             title="Images"
-            rowActions
             query={images}
             columns={['Name', 'Used by', 'Size', 'Created']}
             onClearSearch={query ? onClearSearch : undefined}

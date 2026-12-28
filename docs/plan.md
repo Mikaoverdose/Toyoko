@@ -27,7 +27,7 @@ Stopping, killing, pausing, removing, taking down and pruning were built in Phas
 | Dashboard | Host info (Docker version, OS, CPU / memory / disk), counts of running / stopped / unhealthy containers, disk usage (`system df`), recent events |
 | Containers | List all containers (compose and standalone), filter / search; start, restart, unpause; logs (follow, search, download); live CPU / memory / network stats; terminal (exec); inspect |
 | Compose projects | List projects with health; create from a compose editor (with `.env`); edit and redeploy; up / restart / pull; resource map (already built); adopt projects started outside Toyoko |
-| Images | List with size and "in use"; pull; delete unused; check for newer versions of the same tag |
+| Images | List with size and "in use"; delete unused; check for newer versions of the same tag |
 | Volumes | List with size and "in use"; create |
 | Networks | List; create; see which containers are attached |
 | Hosts | Several VPSes through `toyoko-agent`, with online / offline status and a host switcher |
