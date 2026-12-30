@@ -92,9 +92,11 @@ func (s *Server) getContainer(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, apps.Detail(c))
 }
 
-// containerActions are the only actions the API forwards to Docker. None of
-// them can leave a container stopped or gone, on purpose.
-var containerActions = map[string]bool{"start": true, "restart": true, "unpause": true}
+// containerActions are the only actions the API forwards to Docker.
+var containerActions = map[string]bool{
+	"start": true, "stop": true, "restart": true,
+	"kill": true, "unpause": true,
+}
 
 func (s *Server) containerAction(w http.ResponseWriter, r *http.Request) {
 	id, action := r.PathValue("id"), r.PathValue("action")

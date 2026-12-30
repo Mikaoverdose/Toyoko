@@ -43,20 +43,18 @@ func TestContainerActions(t *testing.T) {
 		wantCall  string
 	}{
 		{"start", "POST", "/api/containers/w1/start", nil, 204, "start w1"},
+		{"stop", "POST", "/api/containers/a1/stop", nil, 204, "stop a1"},
 		{"restart", "POST", "/api/containers/a1/restart", nil, 204, "restart a1"},
+		{"kill", "POST", "/api/containers/a1/kill", nil, 204, "kill a1"},
 		{"unpause", "POST", "/api/containers/a1/unpause", nil, 204, "unpause a1"},
-		// Toyoko must not be able to take a container away.
-		{"stop", "POST", "/api/containers/a1/stop", nil, 404, ""},
-		{"kill", "POST", "/api/containers/a1/kill", nil, 404, ""},
-		{"pause", "POST", "/api/containers/a1/pause", nil, 404, ""},
-		{"remove", "DELETE", "/api/containers/a1", nil, 405, ""},
 		{"action not allowlisted", "POST", "/api/containers/a1/exec", nil, 404, ""},
-		{"action case must match", "POST", "/api/containers/a1/RESTART", nil, 404, ""},
-		{"invalid id", "POST", "/api/containers/..a1/restart", nil, 404, ""},
-		{"GET is not an action", "GET", "/api/containers/a1/restart", nil, 405, ""},
-		{"container gone", "POST", "/api/containers/zz/restart", node.ErrNotFound, 404, "restart zz"},
+		{"action case must match", "POST", "/api/containers/a1/STOP", nil, 404, ""},
+		{"invalid id", "POST", "/api/containers/..a1/stop", nil, 404, ""},
+		{"GET is not an action", "GET", "/api/containers/a1/stop", nil, 405, ""},
+		{"container gone", "POST", "/api/containers/zz/stop", node.ErrNotFound, 404, "stop zz"},
 		{"state conflict", "POST", "/api/containers/w1/unpause", fmt.Errorf("x: %w", node.ErrConflict), 409, "unpause w1"},
-		{"docker failure", "POST", "/api/containers/a1/restart", fmt.Errorf("dial unix /var/run/docker.sock"), 502, "restart a1"},
+		{"remove", "DELETE", "/api/containers/a1", nil, 405, ""},
+		{"docker failure", "POST", "/api/containers/a1/stop", fmt.Errorf("dial unix /var/run/docker.sock"), 502, "stop a1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

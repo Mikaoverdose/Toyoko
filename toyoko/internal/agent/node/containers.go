@@ -167,18 +167,22 @@ func detail(c container.InspectResponse) ContainerDetail {
 }
 
 // ErrConflict is returned when Docker refuses an action because of the
-// container's state, e.g. unpausing one that is not paused.
+// container's state, e.g. removing a running container without force.
 var ErrConflict = errors.New("conflict")
 
-// ContainerAction runs start, restart or unpause on a container. Any other
-// action is an error.
+// ContainerAction runs start, stop, restart, kill or unpause on a container.
+// Any other action is an error.
 func (d *Docker) ContainerAction(ctx context.Context, id, action string) error {
 	var err error
 	switch action {
 	case "start":
 		_, err = d.client.ContainerStart(ctx, id, client.ContainerStartOptions{})
+	case "stop":
+		_, err = d.client.ContainerStop(ctx, id, client.ContainerStopOptions{})
 	case "restart":
 		_, err = d.client.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
+	case "kill":
+		_, err = d.client.ContainerKill(ctx, id, client.ContainerKillOptions{})
 	case "unpause":
 		_, err = d.client.ContainerUnpause(ctx, id, client.ContainerUnpauseOptions{})
 	default:

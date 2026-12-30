@@ -31,7 +31,7 @@ export function renewHostToken(host: string) {
     return sendJson<NewHostToken>('POST', `/api/hosts/${encodeURIComponent(host)}/token`);
 }
 
-export type ContainerAction = 'start' | 'restart' | 'unpause';
+export type ContainerAction = 'start' | 'stop' | 'restart' | 'kill' | 'unpause';
 
 export function runContainerAction(host: string, id: string, action: ContainerAction) {
     return sendJson<void>('POST', hostPath(host, 'containers', id, action));
