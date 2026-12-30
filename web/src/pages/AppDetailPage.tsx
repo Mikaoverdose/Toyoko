@@ -115,7 +115,6 @@ function AppDetail({
                         <h1>
                             <span className="highlight pop-word">{app.name}</span>
                         </h1>
-                        <StatusChip status={app.health} />
                         {app.update && <UpdateChip />}
                         {app.revision && <StatusChip status={drifted ? 'outofsync' : 'synced'} />}
                         {changed > 0 && (
