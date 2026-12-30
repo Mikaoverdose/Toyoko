@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpCircle, Download, HandHeart, Rocket, RotateCw } from 'lucide-react';
+import { ArrowUpCircle, Download, Rocket, RotateCw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { adoptApp, runAppAction } from '../../../api/mutations';
+import { runAppAction } from '../../../api/mutations';
 import { hostKey } from '../../../api/queries';
 import { useHost } from '../../../hooks/useHost';
 import type { AppAction, Application, Operation } from '../../../types/app.types';
@@ -24,39 +24,15 @@ export default function AppActions({
 }) {
     const host = useHost();
     const queryClient = useQueryClient();
-    const refresh = () => queryClient.invalidateQueries({ queryKey: hostKey(host) });
-
-    const adopt = useMutation({ mutationFn: () => adoptApp(host, app.id), onSettled: refresh });
     const mutation = useMutation({
         mutationFn: (action: AppAction) => runAppAction(host, app.id, action),
         onSuccess: onStarted,
-        onSettled: refresh,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: hostKey(host) }),
     });
     const busy = mutation.isPending || app.operation !== null;
 
-    if (!app.managed) {
-        return (
-            <div className="detail-actions">
-                <button
-                    className="button button-white"
-                    type="button"
-                    disabled={adopt.isPending}
-                    onClick={() => adopt.mutate()}
-                >
-                    <HandHeart size={16} aria-hidden="true" />
-                    Manage with Toyoko
-                </button>
-                {adopt.isError ? (
-                    <p role="alert">Can’t manage this app: {adopt.error.message}</p>
-                ) : (
-                    <p className="muted">
-                        Started outside Toyoko, so it is read-only. Managing it changes nothing by
-                        itself.
-                    </p>
-                )}
-            </div>
-        );
-    }
+    // Apps started outside Toyoko are read-only.
+    if (!app.managed) return null;
 
     const button = (action: AppAction, primary = false) => {
         const Icon = icons[action];

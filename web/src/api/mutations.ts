@@ -45,10 +45,6 @@ export function saveCompose(host: string, id: string, files: ComposeFiles) {
     return sendJson<void>('PUT', hostPath(host, 'apps', id, 'compose'), files);
 }
 
-export function adoptApp(host: string, id: string) {
-    return sendJson<void>('POST', hostPath(host, 'apps', id, 'adopt'));
-}
-
 // Starts compose in the background; follow the operation for its output.
 export function runAppAction(host: string, id: string, action: AppAction) {
     return sendJson<Operation>('POST', hostPath(host, 'apps', id, action));
