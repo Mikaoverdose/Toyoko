@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react';
+import { Box, GitBranch, Package, RefreshCw } from 'lucide-react';
 import { Suspense, useCallback, useState } from 'react';
 import { ApiError } from '../api/client';
 import { appQueries, operationsQuery } from '../api/queries';
@@ -8,8 +8,6 @@ import PanelBoundary from '../components/common/PanelBoundary';
 import QueryState from '../components/common/QueryState';
 import StatusChip from '../components/common/StatusChip';
 import UpdateChip from '../components/common/UpdateChip';
-import StickerDialog from '../components/common/StickerDialog';
-import ActivityList from '../features/applications/components/ActivityList';
 import AppActions from '../features/applications/components/AppActions';
 import ContainerDetails from '../features/applications/components/ContainerDetails';
 import OperationOutput from '../features/applications/components/OperationOutput';
@@ -70,7 +68,6 @@ function AppDetail({
                 .find(({ health }) => health === 'degraded')?.name ?? null,
     );
     const { data: operations = [] } = useQuery(operationsQuery(host, app.id));
-    const [historyOpen, setHistoryOpen] = useState(false);
     // The operation whose output is shown: the one picked, else the latest if it
     // still runs or failed. null after closing it.
     const [picked, setPicked] = useState<{ id: number | null; latest?: number }>();
@@ -131,27 +128,6 @@ function AppDetail({
                             <RefreshCw size={16} aria-hidden="true" />
                             Refresh
                         </button>
-                        <StickerDialog
-                            trigger={
-                                <button className="button button-white" type="button">
-                                    History
-                                </button>
-                            }
-                            icon={History}
-                            title={<span className="highlight">History</span>}
-                            description={`Recorded operations of ${app.name}.`}
-                            compact
-                            open={historyOpen}
-                            onOpenChange={setHistoryOpen}
-                        >
-                            <ActivityList
-                                operations={operations}
-                                onSelect={(id) => {
-                                    setPicked({ id });
-                                    setHistoryOpen(false);
-                                }}
-                            />
-                        </StickerDialog>
                         <SyncDialog app={app} />
                     </div>
                 </div>

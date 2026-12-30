@@ -538,8 +538,7 @@ h2 {
     flex: none;
 }
 
-.activity-list a,
-.activity-list button {
+.activity-list a {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -549,7 +548,6 @@ h2 {
 }
 
 .activity-list a:hover,
-.activity-list button:hover,
 .breadcrumb a:hover {
     text-decoration: underline;
 }

@@ -10,15 +10,8 @@ const statuses = {
     failed: { label: 'Failed', icon: CircleAlert, className: 'text-degraded' },
 };
 
-// Lists operations. With onSelect, for one app, each opens its output;
-// without, each links to its app.
-export default function ActivityList({
-    operations,
-    onSelect,
-}: {
-    operations: Operation[];
-    onSelect?: (id: number) => void;
-}) {
+// Lists operations, each with a link to its app.
+export default function ActivityList({ operations }: { operations: Operation[] }) {
     const host = useHost();
     if (operations.length === 0) return <p className="muted">Nothing recorded yet.</p>;
 
@@ -29,16 +22,8 @@ export default function ActivityList({
                 return (
                     <li key={id}>
                         <Icon size={16} className={className} role="img" aria-label={label} />
-                        {onSelect ? (
-                            <button type="button" onClick={() => onSelect(id)}>
-                                {operationLabels[action]}
-                            </button>
-                        ) : (
-                            <>
-                                <a href={appLink(host, app)}>{app}</a>
-                                <span className="muted">{operationLabels[action]}</span>
-                            </>
-                        )}
+                        <a href={appLink(host, app)}>{app}</a>
+                        <span className="muted">{operationLabels[action]}</span>
                         <time className="activity-when muted" dateTime={startedAt}>
                             {formatWhen(startedAt)}
                         </time>
