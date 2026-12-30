@@ -4,7 +4,6 @@ import { Box, X } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { containerQueries } from '../../../api/queries';
 import { useHost } from '../../../hooks/useHost';
-import { appLink } from '../../../routes/paths';
 import PanelBoundary from '../../../components/common/PanelBoundary';
 import QueryState from '../../../components/common/QueryState';
 import StatusChip from '../../../components/common/StatusChip';
@@ -15,7 +14,7 @@ import LogsPane from './LogsPane';
 const StatsPane = lazy(() => import('./StatsPane'));
 const TerminalPane = lazy(() => import('./TerminalPane'));
 
-const tabs = ['Summary', 'Logs', 'Terminal', 'Stats', 'Events', 'Inspect'] as const;
+const tabs = ['Logs', 'Terminal', 'Stats', 'Events', 'Inspect'] as const;
 
 // Docker reports never-set times as the zero time.
 function formatTime(value: string | undefined) {
@@ -38,7 +37,7 @@ export default function ContainerDetails({
     const started = formatTime(detail?.startedAt);
     const finished = formatTime(detail?.finishedAt);
     const network = detail?.networks.join(', ') || '—';
-    const [view, setView] = useState<string>('Summary');
+    const [view, setView] = useState<string>('Logs');
 
     return (
         <aside
@@ -106,23 +105,12 @@ export default function ContainerDetails({
                         </Tabs.Trigger>
                     ))}
                 </Tabs.List>
-                <Tabs.Content value="Summary" className="detail-pane">
+                {/* Panes stream only while their tab is open. The start time in the key
+            starts a new stream when the container is started again. */}
+                <Tabs.Content value="Logs">
+                    {/* Waits for the details, as the key would restart the stream. */}
                     {detail ? (
-                        detail.app ? (
-                            <p>
-                                {container.name} is {state} in service <code>{detail.service}</code>{' '}
-                                of{' '}
-                                <a href={appLink(host, detail.app)}>
-                                    <code>{detail.app}</code>
-                                </a>
-                                .
-                            </p>
-                        ) : (
-                            <p>
-                                {container.name} is {state}. It is a standalone container, not part
-                                of a compose app.
-                            </p>
-                        )
+                        <LogsPane key={detail.startedAt} id={container.id} name={container.name} />
                     ) : (
                         <QueryState
                             label="container details"
@@ -130,11 +118,6 @@ export default function ContainerDetails({
                             onRetry={() => void refetch()}
                         />
                     )}
-                </Tabs.Content>
-                {/* Panes stream only while their tab is open. The start time in the key
-            starts a new stream when the container is started again. */}
-                <Tabs.Content value="Logs">
-                    <LogsPane key={detail?.startedAt} id={container.id} name={container.name} />
                 </Tabs.Content>
                 <Tabs.Content value="Terminal">
                     {state === 'running' ? (
