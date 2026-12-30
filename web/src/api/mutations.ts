@@ -37,6 +37,16 @@ export function runContainerAction(host: string, id: string, action: ContainerAc
     return sendJson<void>('POST', hostPath(host, 'containers', id, action));
 }
 
+// force deletes a running container; volumes also deletes its anonymous volumes.
+export function deleteContainer(
+    host: string,
+    id: string,
+    { force, volumes }: { force: boolean; volumes: boolean },
+) {
+    const query = new URLSearchParams({ force: String(force), volumes: String(volumes) });
+    return sendJson<void>('DELETE', `${hostPath(host, 'containers', id)}?${query}`);
+}
+
 export function createApp(host: string, app: { name: string; compose: string; env: string }) {
     return sendJson<{ id: string }>('POST', hostPath(host, 'apps'), app);
 }

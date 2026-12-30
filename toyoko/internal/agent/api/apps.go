@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 
 	"toyoko/internal/agent/apps"
 	"toyoko/internal/agent/node"
@@ -111,6 +112,23 @@ func (s *Server) containerAction(w http.ResponseWriter, r *http.Request) {
 	s.containerResult(w, "container "+action, id, s.node.ContainerAction(r.Context(), id, action))
 }
 
+// removeContainer deletes a container. ?force=true removes a running one;
+// ?volumes=true also removes its anonymous volumes.
+func (s *Server) removeContainer(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID.MatchString(id) {
+		writeError(w, http.StatusNotFound, "container not found")
+		return
+	}
+	force, err1 := queryBool(r, "force")
+	volumes, err2 := queryBool(r, "volumes")
+	if err1 != nil || err2 != nil {
+		writeError(w, http.StatusBadRequest, "force and volumes must be true or false")
+		return
+	}
+	s.containerResult(w, "remove container", id, s.node.RemoveContainer(r.Context(), id, force, volumes))
+}
+
 // containerResult answers a container action: 204 when done, 404 when the
 // container is gone, 409 when its state does not allow the action.
 func (s *Server) containerResult(w http.ResponseWriter, action, id string, err error) {
@@ -126,6 +144,14 @@ func (s *Server) containerResult(w http.ResponseWriter, action, id string, err e
 	default:
 		s.dockerError(w, action, err)
 	}
+}
+
+func queryBool(r *http.Request, key string) (bool, error) {
+	v := r.URL.Query().Get(key)
+	if v == "" {
+		return false, nil
+	}
+	return strconv.ParseBool(v)
 }
 
 // dockerError logs the real cause and sends the browser a safe message.

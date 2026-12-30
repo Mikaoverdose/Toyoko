@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { OctagonX, Play, RotateCw, Square } from 'lucide-react';
+import { OctagonX, Play, RotateCw, Square, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { runContainerAction } from '../../../api/mutations';
+import { deleteContainer, runContainerAction } from '../../../api/mutations';
 import type { ContainerAction } from '../../../api/mutations';
 import { hostKey } from '../../../api/queries';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
@@ -34,13 +35,16 @@ export default function ContainerActions({
     id,
     name,
     state,
+    onDeleted,
 }: {
     id: string;
     name: string;
     state: string;
+    onDeleted: () => void;
 }) {
     const host = useHost();
     const queryClient = useQueryClient();
+    const [deleteVolumes, setDeleteVolumes] = useState(false);
     // Docker events refresh these too; invalidating here covers a dropped socket.
     const refresh = () => queryClient.invalidateQueries({ queryKey: hostKey(host) });
     const mutation = useMutation({
@@ -59,7 +63,12 @@ export default function ContainerActions({
     ) => (
         <ConfirmDialog
             trigger={
-                <button className="button button-white" type="button">
+                <button
+                    className="button button-white"
+                    type="button"
+                    // A choice made before cancelling must not come back.
+                    onClick={() => setDeleteVolumes(false)}
+                >
                     <Icon size={16} aria-hidden="true" />
                     {label}
                 </button>
@@ -105,6 +114,31 @@ export default function ContainerActions({
                             still responds.
                         </p>,
                     )}
+                {confirmed(
+                    'Delete',
+                    Trash2,
+                    async () => {
+                        await deleteContainer(host, id, {
+                            force: active,
+                            volumes: deleteVolumes,
+                        }).finally(refresh);
+                        onDeleted();
+                    },
+                    <>
+                        <p>
+                            {active && 'It is still running and will be killed first. '}
+                            Everything it saved outside its volumes is lost. This can’t be undone.
+                        </p>
+                        <label className="check-option">
+                            <input
+                                type="checkbox"
+                                checked={deleteVolumes}
+                                onChange={(event) => setDeleteVolumes(event.target.checked)}
+                            />
+                            Also delete its unnamed volumes
+                        </label>
+                    </>,
+                )}
             </div>
             {mutation.isError && (
                 <p role="alert" className="muted">

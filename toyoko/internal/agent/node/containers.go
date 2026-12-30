@@ -191,6 +191,13 @@ func (d *Docker) ContainerAction(ctx context.Context, id, action string) error {
 	return containerErr(err, action, id)
 }
 
+// RemoveContainer deletes a container. force stops it first if it is
+// running; volumes also removes its anonymous volumes.
+func (d *Docker) RemoveContainer(ctx context.Context, id string, force, volumes bool) error {
+	_, err := d.client.ContainerRemove(ctx, id, client.ContainerRemoveOptions{Force: force, RemoveVolumes: volumes})
+	return containerErr(err, "remove", id)
+}
+
 func containerErr(err error, action, id string) error {
 	switch {
 	case err == nil:

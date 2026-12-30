@@ -68,7 +68,14 @@ export default function ContainerDetails({
                     <span className="note">restarted {detail.restartCount}×</span>
                 )}
             </div>
-            {detail && <ContainerActions id={detail.id} name={detail.name} state={detail.state} />}
+            {detail && (
+                <ContainerActions
+                    id={detail.id}
+                    name={detail.name}
+                    state={detail.state}
+                    onDeleted={onClose}
+                />
+            )}
             <dl className="facts detail-facts">
                 <div>
                     <dt>Image</dt>
