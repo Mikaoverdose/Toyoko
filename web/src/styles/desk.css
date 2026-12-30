@@ -972,6 +972,36 @@ button.graph-node {
     text-decoration-color: var(--color-deep);
 }
 
+.config-pane,
+.config-pane section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+.config-pane section {
+    gap: 6px;
+}
+.config-pane h3 {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+}
+.config-pane li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-block: 4px;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+.config-pane li > div {
+    display: grid;
+    min-width: 0;
+}
+.config-pane li > :last-child {
+    flex: none;
+}
+
 .code-box {
     padding: 12px;
     border: 3px solid var(--color-tint-2);

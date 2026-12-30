@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type {
     Application,
     ComposeFiles,
+    ContainerConfig,
     ContainerDetail,
     ContainerSummary,
     Operation,
@@ -116,6 +117,15 @@ export const containerQueries = {
                 fetchJson<ContainerDetail>(hostPath(host, 'containers', id), signal),
         }),
 };
+
+// It holds secrets, so it is dropped as soon as its tab closes.
+export const containerConfigQuery = (host: string, id: string) =>
+    queryOptions({
+        queryKey: [...hostKey(host), 'containers', 'config', id],
+        queryFn: ({ signal }) =>
+            fetchJson<ContainerConfig>(hostPath(host, 'containers', id, 'config'), signal),
+        gcTime: 0,
+    });
 
 export const imagesQuery = (host: string) =>
     queryOptions({

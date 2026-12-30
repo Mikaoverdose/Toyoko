@@ -24,6 +24,21 @@ export type ContainerDetail = {
     networks: string[];
 };
 
+// How a container was set up. It is apart from ContainerDetail because env
+// often holds secrets.
+export type ContainerConfig = {
+    command: string[];
+    // As in a compose file, e.g. "no" or "on-failure:3".
+    restart: string;
+    // In bytes, and in cores; 0 means no limit.
+    memory: number;
+    cpus: number;
+    // Formatted like `docker ps`.
+    ports: string[];
+    mounts: { type: string; source: string; target: string; readOnly: boolean }[];
+    env: { name: string; value: string }[];
+};
+
 // One row of the Containers page; app and service are empty for standalone
 // containers.
 export type ContainerSummary = {

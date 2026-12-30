@@ -8,13 +8,14 @@ import PanelBoundary from '../../../components/common/PanelBoundary';
 import QueryState from '../../../components/common/QueryState';
 import StatusChip from '../../../components/common/StatusChip';
 import type { Container } from '../../../types/app.types';
+import ConfigPane from './ConfigPane';
 import ContainerActions from './ContainerActions';
 import LogsPane from './LogsPane';
 
 const StatsPane = lazy(() => import('./StatsPane'));
 const TerminalPane = lazy(() => import('./TerminalPane'));
 
-const tabs = ['Logs', 'Terminal', 'Stats', 'Events', 'Inspect'] as const;
+const tabs = ['Logs', 'Terminal', 'Stats', 'Config', 'Events', 'Inspect'] as const;
 
 // Docker reports never-set times as the zero time.
 function formatTime(value: string | undefined) {
@@ -174,6 +175,9 @@ export default function ContainerDetails({
                     ) : (
                         <p className="muted">Start the container to see its stats.</p>
                     )}
+                </Tabs.Content>
+                <Tabs.Content value="Config">
+                    <ConfigPane id={container.id} />
                 </Tabs.Content>
                 <Tabs.Content value="Inspect">
                     <pre className="code-box inspect">
