@@ -48,7 +48,7 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
     return (
         <div className="app-grid">
             {apps.map((app) => {
-                const { up, total } = containerCounts(app);
+                const { up, completed, total } = containerCounts(app);
                 const drifted = app.revision !== app.target;
                 return (
                     <article key={app.id} className="sticker lift app-card">
@@ -99,6 +99,7 @@ function AppCards({ apps, clearSearch }: { apps: Application[]; clearSearch?: ()
                                 <dt>Containers</dt>
                                 <dd>
                                     <strong>{total ? `${up} of ${total} up` : 'none yet'}</strong>
+                                    {completed > 0 && `, ${completed} completed`}
                                 </dd>
                             </div>
                             <div>

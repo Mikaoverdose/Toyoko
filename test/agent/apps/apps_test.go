@@ -28,8 +28,30 @@ func TestContainerHealth(t *testing.T) {
 		{"weird", "", apps.Unknown, "states Docker may add later"},
 	}
 	for _, tt := range tests {
-		if got := apps.ContainerHealth(tt.state, tt.health); got != tt.want {
+		if got := apps.ContainerHealth(node.Container{State: tt.state, Health: tt.health}); got != tt.want {
 			t.Errorf("ContainerHealth(%q, %q) = %s, want %s (%s)", tt.state, tt.health, got, tt.want, tt.why)
+		}
+	}
+}
+
+func TestCompletedJobs(t *testing.T) {
+	// A finished migration must not raise an alarm, but it must not hide one
+	// either.
+	job := node.Container{ID: "1", Name: "migrate", Project: "shop", Service: "migrate", State: "exited", Completed: true}
+	service := func(state string) node.Container {
+		return node.Container{ID: "2", Name: "api", Project: "shop", Service: "api", State: state}
+	}
+	tests := []struct {
+		containers []node.Container
+		want       apps.Health
+	}{
+		{[]node.Container{job}, apps.Completed},
+		{[]node.Container{job, service("running")}, apps.Healthy},
+		{[]node.Container{job, service("exited")}, apps.Degraded},
+	}
+	for _, tt := range tests {
+		if got := apps.Group(tt.containers)[0].Health; got != tt.want {
+			t.Errorf("health with %+v = %s, want %s", tt.containers, got, tt.want)
 		}
 	}
 }

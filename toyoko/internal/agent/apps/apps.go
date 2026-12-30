@@ -18,6 +18,7 @@ import (
 type Health string
 
 const (
+	Completed   Health = "completed"
 	Healthy     Health = "healthy"
 	Progressing Health = "progressing"
 	Degraded    Health = "degraded"
@@ -117,11 +118,15 @@ type ContainerSummary struct {
 
 // ContainerHealth maps Docker's state and healthcheck status to a Health.
 // A container that is not running counts as degraded, even after a clean
-// exit: in a long-running compose app a stopped service is a problem.
-func ContainerHealth(state, health string) Health {
-	switch state {
+// exit: in a long-running compose app a stopped service is a problem. Only a
+// job that ran to its end is fine.
+func ContainerHealth(c node.Container) Health {
+	if c.Completed {
+		return Completed
+	}
+	switch c.State {
 	case "running":
-		switch health {
+		switch c.Health {
 		case "starting":
 			return Progressing
 		case "unhealthy":
@@ -139,9 +144,10 @@ func ContainerHealth(state, health string) Health {
 }
 
 // worse reports whether a should win over b when rolling health up: one
-// degraded container makes the whole app degraded.
+// degraded container makes the whole app degraded, and an app is completed
+// only when all its containers are.
 func worse(a, b Health) bool {
-	rank := map[Health]int{Healthy: 0, Unknown: 1, Progressing: 2, Degraded: 3}
+	rank := map[Health]int{Completed: 0, Healthy: 1, Unknown: 2, Progressing: 3, Degraded: 4}
 	return rank[a] > rank[b]
 }
 
@@ -167,14 +173,14 @@ func Group(containers []node.Container) []Application {
 		svc.Containers = append(svc.Containers, Container{
 			ID:     c.ID,
 			Name:   c.Name,
-			Health: ContainerHealth(c.State, c.Health),
+			Health: ContainerHealth(c),
 			Status: c.Status,
 		})
 	}
 
 	apps := make([]Application, 0, len(byProject))
 	for project, services := range byProject {
-		app := Application{ID: project, Name: project, Method: "manual", Health: Healthy}
+		app := Application{ID: project, Name: project, Method: "manual", Health: Completed}
 		for _, svc := range services {
 			sort.Slice(svc.Containers, func(i, j int) bool { return svc.Containers[i].Name < svc.Containers[j].Name })
 			for _, c := range svc.Containers {
@@ -235,7 +241,7 @@ func Detail(c node.ContainerDetail) ContainerDetail {
 		App:          c.Project,
 		Service:      c.Service,
 		Image:        c.Image,
-		Health:       ContainerHealth(c.State, c.Health),
+		Health:       ContainerHealth(c.Container),
 		State:        c.State,
 		ExitCode:     c.ExitCode,
 		RestartCount: c.RestartCount,
@@ -260,7 +266,7 @@ func Summaries(containers []node.Container) []ContainerSummary {
 			App:     c.Project,
 			Service: c.Service,
 			Image:   c.Image,
-			Health:  ContainerHealth(c.State, c.Health),
+			Health:  ContainerHealth(c),
 			State:   c.State,
 			Status:  c.Status,
 			Ports:   ports,

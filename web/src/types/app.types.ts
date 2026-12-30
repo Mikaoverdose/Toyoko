@@ -1,4 +1,4 @@
-export type Health = 'healthy' | 'progressing' | 'degraded' | 'unknown';
+export type Health = 'completed' | 'healthy' | 'progressing' | 'degraded' | 'unknown';
 export type Status = Health | 'synced' | 'outofsync';
 
 export type Container = {

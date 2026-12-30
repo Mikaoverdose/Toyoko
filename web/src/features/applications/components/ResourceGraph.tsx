@@ -2,6 +2,7 @@ import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react
 import type { Edge, FitViewOptions, Node, NodeProps, NodeTypes } from '@xyflow/react';
 import { useQuery } from '@tanstack/react-query';
 import {
+    Check,
     CircleAlert,
     CircleCheck,
     HardDrive,
@@ -56,6 +57,7 @@ const kindIcons = { application: LayoutGrid, network: NetworkIcon, volume: HardD
 // The columns are too close for the default offset, which bends the lines.
 const edgeOptions = { type: 'smoothstep', pathOptions: { offset: 10 } };
 const nodeStates = {
+    completed: { icon: Check, className: 'text-muted' },
     healthy: { icon: CircleCheck, className: 'text-healthy' },
     progressing: { icon: LoaderCircle, className: 'text-progressing' },
     degraded: { icon: CircleAlert, className: 'text-degraded' },

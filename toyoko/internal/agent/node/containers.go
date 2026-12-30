@@ -37,6 +37,9 @@ type Container struct {
 	// Health is the healthcheck status: none, starting, healthy, unhealthy,
 	// or empty when Docker does not report one.
 	Health string
+	// Completed means that it ran to its end without an error, like a database
+	// migration, and Docker is not meant to keep it running.
+	Completed bool
 	// Status is Docker's human-readable status, e.g. "Up 2 hours".
 	Status string
 	// Created is when the container was created, in Unix seconds.
@@ -103,6 +106,16 @@ func (d *Docker) Containers(ctx context.Context, project string) ([]Container, e
 		} else {
 			item.Health = statusHealth(c.Status)
 		}
+		// The list has no restart policy. Few containers get here, so asking
+		// for each is cheap.
+		if item.State == "exited" && strings.HasPrefix(c.Status, "Exited (0)") {
+			inspected, err := d.Container(ctx, c.ID)
+			// It may have been deleted since it was listed.
+			if err != nil && !errors.Is(err, ErrNotFound) {
+				return nil, err
+			}
+			item.Completed = inspected.Completed
+		}
 		containers = append(containers, item)
 	}
 	return containers, nil
@@ -156,6 +169,8 @@ func detail(c container.InspectResponse) ContainerDetail {
 		if s.Health != nil {
 			d.Health = string(s.Health.Status)
 		}
+		d.Completed = s.Status == container.StateExited && s.ExitCode == 0 && c.HostConfig != nil &&
+			(c.HostConfig.RestartPolicy.IsNone() || c.HostConfig.RestartPolicy.IsOnFailure())
 	}
 	if c.NetworkSettings != nil {
 		for name := range c.NetworkSettings.Networks {

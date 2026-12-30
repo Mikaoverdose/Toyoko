@@ -4,6 +4,7 @@ export function containerCounts(app: Application) {
     const containers = app.services.flatMap((item) => item.containers);
     return {
         up: containers.filter((item) => item.health === 'healthy').length,
+        completed: containers.filter((item) => item.health === 'completed').length,
         total: containers.length,
     };
 }

@@ -9,6 +9,8 @@ import {
 import type { Status } from '../../types/app.types';
 
 const statuses = {
+    // Ran to its end without an error, like a database migration.
+    completed: { label: 'Completed', icon: Check },
     healthy: { label: 'Healthy', icon: CircleCheck },
     progressing: { label: 'Progressing', icon: LoaderCircle },
     degraded: { label: 'Degraded', icon: CircleAlert },
