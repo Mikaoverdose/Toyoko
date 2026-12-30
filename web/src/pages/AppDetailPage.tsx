@@ -1,7 +1,7 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, GitBranch, History, Package, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { ApiError } from '../api/client';
 import { appQueries, operationsQuery } from '../api/queries';
 import PanelBoundary from '../components/common/PanelBoundary';
@@ -14,13 +14,13 @@ import AppActions from '../features/applications/components/AppActions';
 import ContainerDetails from '../features/applications/components/ContainerDetails';
 import OperationOutput from '../features/applications/components/OperationOutput';
 import SyncDialog from '../features/applications/components/SyncDialog';
+import { resourceGraph } from '../features/applications/resourceGraph';
 import { useHost } from '../hooks/useHost';
 import { hostLink } from '../routes/paths';
 import { containerCounts, plural, shortImage, source } from '../utils/format';
 import type { Application } from '../types/app.types';
 import NotFoundPage from './NotFoundPage';
 
-const ResourceGraph = lazy(() => import('../features/applications/components/ResourceGraph'));
 const views = ['Tree', 'Network', 'List'] as const;
 
 export default function AppDetailPage({ id }: { id: string }) {
@@ -61,6 +61,7 @@ function AppDetail({
     onRefresh: () => void;
 }) {
     const host = useHost();
+    const [ResourceGraph] = useState(resourceGraph);
     const [view, setView] = useState<string>('Tree');
     const [selected, setSelected] = useState<string | null>(
         () =>

@@ -1,13 +1,14 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { useQuery } from '@tanstack/react-query';
 import { LayoutGrid, SearchX } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { appQueries, healthQuery, operationsQuery } from '../api/queries';
 import Doodle from '../components/common/Doodle';
 import QueryState from '../components/common/QueryState';
 import StatusChip from '../components/common/StatusChip';
 import UpdateChip from '../components/common/UpdateChip';
 import ActivityList from '../features/applications/components/ActivityList';
+import { preloadResourceGraph } from '../features/applications/resourceGraph';
 import { useHost } from '../hooks/useHost';
 import { appLink, hostLink } from '../routes/paths';
 import { containerCounts, operationLabels, plural, source } from '../utils/format';
@@ -122,6 +123,10 @@ export default function ApplicationsPage({
     const host = useHost();
     const [filter, setFilter] = useState('all');
     const { data: apps = [], isPending, error, refetch } = useQuery(appQueries.list(host));
+    useEffect(() => {
+        // Not before the list is here: on a slow connection it would wait longer.
+        if (!isPending) preloadResourceGraph();
+    }, [isPending]);
     const health = useQuery(healthQuery(host));
     const operations = useQuery(operationsQuery(host));
     const matches = apps.filter((app) =>
