@@ -648,6 +648,10 @@ h2 {
     transition: transform 0.45s var(--sticker-spring);
 }
 
+/* React Flow lets no clicks through to cards that can't be dragged or selected. */
+button.graph-node {
+    pointer-events: all;
+}
 .graph-node-application {
     background: var(--color-fill);
 }
