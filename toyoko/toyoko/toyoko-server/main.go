@@ -69,7 +69,7 @@ func run(log *slog.Logger, args []string) error {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(login, registry, cfg.AgentImage, log).Handler(web.Handler()),
+		Handler:           api.New(login, registry, cfg.AgentImage, log).Handler(web.Handler(web.Files())),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
