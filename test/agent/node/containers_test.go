@@ -3,7 +3,10 @@ package node_test
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"testing"
+
+	"toyoko/internal/agent/node"
 )
 
 func TestContainersHealthOnOldDocker(t *testing.T) {
@@ -65,5 +68,53 @@ func TestCompletedNeedsRestartPolicy(t *testing.T) {
 	// The details panel must agree with the list.
 	if c, err := d.Container(context.Background(), "failed"); err != nil || c.Completed {
 		t.Errorf("failed job = %+v, %v; want it not completed", c, err)
+	}
+}
+
+func TestContainerConfig(t *testing.T) {
+	d := newDocker(t, map[string]http.HandlerFunc{
+		"/containers/up/json": writeJSON(`{"Id":"up","Path":"/entry.sh","Args":["redis-server","--save",""],
+			"Config":{"Env":["URL=redis://x?a=b","EMPTY=","A=1"]},
+			"HostConfig":{"RestartPolicy":{"Name":"on-failure","MaximumRetryCount":3},"Memory":536870912,"NanoCpus":1500000000,
+				"PortBindings":{"6379/tcp":[{"HostIp":"","HostPort":""}]}},
+			"NetworkSettings":{"Ports":{"6379/tcp":[{"HostIp":"127.0.0.1","HostPort":"32768"}],"53/udp":null}},
+			"Mounts":[
+				{"Type":"volume","Name":"data","Source":"/var/lib/docker/volumes/data/_data","Destination":"/data","RW":true},
+				{"Type":"bind","Source":"/srv/redis.conf","Destination":"/conf","RW":false}]}`),
+		"/containers/down/json": writeJSON(`{"Id":"down","Path":"nginx",
+			"HostConfig":{"RestartPolicy":{"Name":""},"CpuQuota":50000,"PortBindings":{"80/tcp":[{"HostIp":"","HostPort":"8080"}]}},
+			"NetworkSettings":{"Ports":{}}}`),
+	})
+	tests := map[string]node.ContainerConfig{
+		"up": {
+			Command: []string{"/entry.sh", "redis-server", "--save", ""},
+			Restart: "on-failure:3",
+			Memory:  512 << 20,
+			CPUs:    1.5,
+			// The port Docker picked, not the empty one that was asked for.
+			Ports: []node.Port{{Private: 53, Type: "udp"}, {IP: "127.0.0.1", Private: 6379, Public: 32768, Type: "tcp"}},
+			Mounts: []node.Mount{
+				{Type: "bind", Source: "/srv/redis.conf", Target: "/conf", ReadOnly: true},
+				{Type: "volume", Source: "data", Target: "/data"},
+			},
+			// Only the first = ends the name.
+			Env: []node.EnvVar{{Name: "A", Value: "1"}, {Name: "EMPTY"}, {Name: "URL", Value: "redis://x?a=b"}},
+		},
+		// A stopped container still shows the ports it will get.
+		"down": {
+			Command: []string{"nginx"},
+			Restart: "no",
+			CPUs:    0.5,
+			Ports:   []node.Port{{Private: 80, Public: 8080, Type: "tcp"}},
+		},
+	}
+	for id, want := range tests {
+		got, err := d.ContainerConfig(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s:\n got %+v\nwant %+v", id, got, want)
+		}
 	}
 }

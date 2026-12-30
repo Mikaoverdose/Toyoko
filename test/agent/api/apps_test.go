@@ -108,10 +108,36 @@ func TestGetContainer(t *testing.T) {
 	}
 }
 
+func TestGetContainerConfig(t *testing.T) {
+	h := newTestServer(t, &fakeNode{
+		details: map[string]node.ContainerDetail{"a1": {}},
+		configs: map[string]node.ContainerConfig{
+			"a1": {Env: []node.EnvVar{{Name: "PASSWORD", Value: "hunter2"}}},
+			"b1": {},
+		},
+	})
+	if code, body := getRaw(t, h, "/api/containers/a1/config"); code != http.StatusOK || !strings.Contains(body, "hunter2") {
+		t.Errorf("config = %d %s, want the environment", code, body)
+	}
+	// The Inspect tab shows all of the details, so secrets must not be there.
+	if _, body := getRaw(t, h, "/api/containers/a1"); strings.Contains(body, "env") {
+		t.Errorf("details = %s, want no environment", body)
+	}
+	// The UI maps over the lists; null would crash it.
+	if _, body := getRaw(t, h, "/api/containers/b1/config"); strings.Contains(body, "null") {
+		t.Errorf("empty config = %s, want [] for every list", body)
+	}
+	for _, id := range []string{"zz", "..bad"} {
+		if code, _ := getRaw(t, h, "/api/containers/"+id+"/config"); code != http.StatusNotFound {
+			t.Errorf("config of %s = %d, want 404", id, code)
+		}
+	}
+}
+
 func TestDockerFailureHidesDetails(t *testing.T) {
 	// Docker errors can contain socket paths; the browser gets a safe message.
 	h := newTestServer(t, &fakeNode{err: errors.New("dial unix /var/run/docker.sock: permission denied")})
-	for _, path := range []string{"/api/apps", "/api/apps/shop", "/api/containers", "/api/containers/w1"} {
+	for _, path := range []string{"/api/apps", "/api/apps/shop", "/api/containers", "/api/containers/w1", "/api/containers/w1/config"} {
 		code, body := get(t, h, path)
 		if code != http.StatusBadGateway || body["error"] != "docker request failed" {
 			t.Errorf("GET %s = %d %v, want 502 with a safe message", path, code, body)

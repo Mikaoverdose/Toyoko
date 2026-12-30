@@ -93,6 +93,24 @@ func (s *Server) getContainer(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, apps.Detail(c))
 }
 
+func (s *Server) getContainerConfig(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID.MatchString(id) {
+		writeError(w, http.StatusNotFound, "container not found")
+		return
+	}
+	c, err := s.node.ContainerConfig(r.Context(), id)
+	if errors.Is(err, node.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "container not found")
+		return
+	}
+	if err != nil {
+		s.dockerError(w, "get container config", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, apps.Config(c))
+}
+
 // containerActions are the only actions the API forwards to Docker.
 var containerActions = map[string]bool{
 	"start": true, "stop": true, "restart": true,

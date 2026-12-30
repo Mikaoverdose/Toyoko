@@ -138,14 +138,22 @@ func statusHealth(status string) string {
 
 // Container inspects one container by ID or name.
 func (d *Docker) Container(ctx context.Context, id string) (ContainerDetail, error) {
+	c, err := d.inspect(ctx, id)
+	if err != nil {
+		return ContainerDetail{}, err
+	}
+	return detail(c), nil
+}
+
+func (d *Docker) inspect(ctx context.Context, id string) (container.InspectResponse, error) {
 	res, err := d.client.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	if cerrdefs.IsNotFound(err) {
-		return ContainerDetail{}, ErrNotFound
+		return container.InspectResponse{}, ErrNotFound
 	}
 	if err != nil {
-		return ContainerDetail{}, fmt.Errorf("inspect container %s: %w", id, err)
+		return container.InspectResponse{}, fmt.Errorf("inspect container %s: %w", id, err)
 	}
-	return detail(res.Container), nil
+	return res.Container, nil
 }
 
 func detail(c container.InspectResponse) ContainerDetail {

@@ -20,6 +20,7 @@ type Node interface {
 	Ping(ctx context.Context) (string, error)
 	Containers(ctx context.Context, project string) ([]node.Container, error)
 	Container(ctx context.Context, id string) (node.ContainerDetail, error)
+	ContainerConfig(ctx context.Context, id string) (node.ContainerConfig, error)
 	ContainerAction(ctx context.Context, id, action string) error
 	RemoveContainer(ctx context.Context, id string, force, volumes bool) error
 	Events(ctx context.Context, fn func(node.Event) error) error
@@ -66,6 +67,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/operations/{id}/output", s.operationStream)
 	mux.HandleFunc("GET /api/containers", s.listContainers)
 	mux.HandleFunc("GET /api/containers/{id}", s.getContainer)
+	mux.HandleFunc("GET /api/containers/{id}/config", s.getContainerConfig)
 	mux.HandleFunc("POST /api/containers/{id}/{action}", s.containerAction)
 	mux.HandleFunc("DELETE /api/containers/{id}", s.removeContainer)
 	mux.HandleFunc("GET /api/containers/{id}/logs", s.containerLogs)

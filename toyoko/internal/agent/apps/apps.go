@@ -101,6 +101,33 @@ type ContainerDetail struct {
 	Networks     []string `json:"networks"`
 }
 
+// ContainerConfig is what the drawer's Config tab shows. It is apart from
+// ContainerDetail because Env often holds secrets.
+type ContainerConfig struct {
+	Command []string `json:"command"`
+	Restart string   `json:"restart"`
+	// Memory is in bytes and CPUs in cores; 0 means no limit.
+	Memory int64    `json:"memory"`
+	CPUs   float64  `json:"cpus"`
+	Ports  []string `json:"ports"`
+	Mounts []Mount  `json:"mounts"`
+	Env    []EnvVar `json:"env"`
+}
+
+// Mount is a volume or a host path inside a container.
+type Mount struct {
+	Type     string `json:"type"`
+	Source   string `json:"source"`
+	Target   string `json:"target"`
+	ReadOnly bool   `json:"readOnly"`
+}
+
+// EnvVar is one environment variable.
+type EnvVar struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
 // ContainerSummary is one row of the Containers page. App and Service are
 // empty for standalone containers.
 type ContainerSummary struct {
@@ -251,15 +278,31 @@ func Detail(c node.ContainerDetail) ContainerDetail {
 	}
 }
 
+// Config converts a container's setup for the Config tab.
+func Config(c node.ContainerConfig) ContainerConfig {
+	out := ContainerConfig{
+		Command: append([]string{}, c.Command...),
+		Restart: c.Restart,
+		Memory:  c.Memory,
+		CPUs:    c.CPUs,
+		Ports:   formatPorts(c.Ports),
+		Mounts:  make([]Mount, 0, len(c.Mounts)),
+		Env:     make([]EnvVar, 0, len(c.Env)),
+	}
+	for _, m := range c.Mounts {
+		out.Mounts = append(out.Mounts, Mount(m))
+	}
+	for _, e := range c.Env {
+		out.Env = append(out.Env, EnvVar(e))
+	}
+	return out
+}
+
 // Summaries converts listed containers for the Containers page, sorted by
 // name so the list is stable between refetches.
 func Summaries(containers []node.Container) []ContainerSummary {
 	out := make([]ContainerSummary, 0, len(containers))
 	for _, c := range containers {
-		ports := make([]string, 0, len(c.Ports))
-		for _, p := range c.Ports {
-			ports = append(ports, formatPort(p))
-		}
 		out = append(out, ContainerSummary{
 			ID:      c.ID,
 			Name:    c.Name,
@@ -269,11 +312,19 @@ func Summaries(containers []node.Container) []ContainerSummary {
 			Health:  ContainerHealth(c),
 			State:   c.State,
 			Status:  c.Status,
-			Ports:   ports,
+			Ports:   formatPorts(c.Ports),
 			Created: time.Unix(c.Created, 0).UTC().Format(time.RFC3339),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+func formatPorts(ports []node.Port) []string {
+	out := make([]string, 0, len(ports))
+	for _, p := range ports {
+		out = append(out, formatPort(p))
+	}
 	return out
 }
 

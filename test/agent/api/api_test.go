@@ -26,6 +26,7 @@ type fakeNode struct {
 	err        error
 	containers []node.Container
 	details    map[string]node.ContainerDetail
+	configs    map[string]node.ContainerConfig
 	images     []node.Image
 	// actionErr is returned by everything that changes something.
 	actionErr error
@@ -122,6 +123,17 @@ func (f *fakeNode) Container(_ context.Context, id string) (node.ContainerDetail
 		return node.ContainerDetail{}, node.ErrNotFound
 	}
 	return d, nil
+}
+
+func (f *fakeNode) ContainerConfig(_ context.Context, id string) (node.ContainerConfig, error) {
+	if f.err != nil {
+		return node.ContainerConfig{}, f.err
+	}
+	c, ok := f.configs[id]
+	if !ok {
+		return node.ContainerConfig{}, node.ErrNotFound
+	}
+	return c, nil
 }
 
 func (f *fakeNode) Compose(_ context.Context, p node.ComposeProject, out io.Writer, args ...string) error {
