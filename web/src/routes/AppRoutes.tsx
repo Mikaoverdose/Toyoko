@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import AppDetailPage from '../pages/AppDetailPage';
 import ApplicationsPage from '../pages/ApplicationsPage';
 import ContainersPage from '../pages/ContainersPage';
 import DashboardPage from '../pages/DashboardPage';
@@ -8,8 +8,6 @@ import NotFoundPage from '../pages/NotFoundPage';
 import RepositoriesPage from '../pages/RepositoriesPage';
 import VolumesPage from '../pages/VolumesPage';
 import type { Route } from './paths';
-
-const AppDetailPage = lazy(() => import('../pages/AppDetailPage'));
 
 // The pages about one host.
 export default function AppRoutes({
@@ -22,17 +20,7 @@ export default function AppRoutes({
     onClearSearch: () => void;
 }) {
     if (route.app !== null) {
-        return (
-            <Suspense
-                fallback={
-                    <main className="main-panel" id="main">
-                        <p role="status">Loading application…</p>
-                    </main>
-                }
-            >
-                <AppDetailPage key={route.app} id={route.app} />
-            </Suspense>
-        );
+        return <AppDetailPage key={route.app} id={route.app} />;
     }
     const list = { query: search.trim(), onClearSearch };
     switch (route.page) {
