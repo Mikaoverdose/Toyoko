@@ -1,5 +1,5 @@
 import type { AppAction, ComposeFiles, Operation } from '../types/app.types';
-import type { NewHostToken, Pruned } from '../types/host.types';
+import type { NewHostToken, Pruned, ToyokoStatus } from '../types/host.types';
 import { hostPath, sendJson } from './client';
 
 export function login(credentials: { username: string; password: string }) {
@@ -29,6 +29,16 @@ export function removeHost(host: string) {
 // The old token stops working at once.
 export function renewHostToken(host: string) {
     return sendJson<NewHostToken>('POST', `/api/hosts/${encodeURIComponent(host)}/token`);
+}
+
+// Asks the image registry for a newer Toyoko.
+export function checkToyoko(host: string) {
+    return sendJson<ToyokoStatus>('POST', hostPath(host, 'toyoko', 'check'));
+}
+
+// Starts the update; follow toyokoQuery to see how it goes.
+export function updateToyoko(host: string) {
+    return sendJson<ToyokoStatus>('POST', hostPath(host, 'toyoko', 'update'));
 }
 
 export type ContainerAction = 'start' | 'stop' | 'restart' | 'kill' | 'unpause';

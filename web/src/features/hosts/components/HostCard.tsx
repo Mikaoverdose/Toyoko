@@ -9,6 +9,7 @@ import { hostLink } from '../../../routes/paths';
 import type { Host } from '../../../types/host.types';
 import { formatBytes, formatWhen } from '../../../utils/format';
 import InstallAgent from './InstallAgent';
+import ToyokoUpdate from './ToyokoUpdate';
 
 export default function HostCard({ host }: { host: Host }) {
     const queryClient = useQueryClient();
@@ -60,6 +61,7 @@ export default function HostCard({ host }: { host: Host }) {
                     </dd>
                 </div>
             </dl>
+            <ToyokoUpdate host={host} />
             <div className="detail-actions">
                 <StickerDialog
                     trigger={

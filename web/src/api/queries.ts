@@ -14,6 +14,7 @@ import type {
     HostInfo,
     Image,
     Network,
+    ToyokoStatus,
     Volume,
 } from '../types/host.types';
 import type { Session } from '../types/session.types';
@@ -23,6 +24,7 @@ import { ApiError, fetchJson, hostPath } from './client';
 // Health is still polled: a dead daemon sends no events.
 const healthInterval = 10_000;
 const hostsInterval = 5_000;
+const updatingInterval = 2_000;
 
 // null when nobody is logged in.
 export const sessionQuery = () =>
@@ -156,6 +158,18 @@ export const hostInfoQuery = (host: string) =>
     queryOptions({
         queryKey: [...hostKey(host), 'info'],
         queryFn: ({ signal }) => fetchJson<HostInfo>(hostPath(host, 'host'), signal),
+    });
+
+// An update stops the agent: until it is back this fails, and the last answer
+// stays "updating". A new agent knows nothing until its first check is done.
+export const toyokoQuery = (host: string) =>
+    queryOptions({
+        queryKey: [...hostKey(host), 'toyoko'],
+        queryFn: ({ signal }) => fetchJson<ToyokoStatus>(hostPath(host, 'toyoko'), signal),
+        refetchInterval: ({ state }) =>
+            state.data?.state === 'updating'
+                ? updatingInterval
+                : state.data?.state === 'unknown' && healthInterval,
     });
 
 export const healthQuery = (host: string) =>

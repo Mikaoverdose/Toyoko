@@ -25,6 +25,16 @@ export type HostInfo = {
     memory: number;
 };
 
+// Whether Toyoko itself is up to date on a host.
+export type ToyokoStatus = {
+    // unknown until the image registry has answered.
+    state: 'unknown' | 'current' | 'outdated' | 'updating' | 'failed';
+    // The server runs on this host too: updating restarts the UI.
+    server: boolean;
+    // What the update wrote, only when it failed.
+    output: string;
+};
+
 export type DiskUse = { count: number; size: number; reclaimable: number };
 
 export type Disk = Record<'images' | 'containers' | 'volumes' | 'buildCache', DiskUse>;
