@@ -52,7 +52,13 @@ If a machine or its token gets into the wrong hands, **New token** or **Remove**
 
 ## Update
 
-On the main machine, in the folder with `compose.yaml`:
+**Hosts** shows when there is a newer Toyoko, and **Check for updates** looks right away. Press **Update Toyoko** on every host, the main machine last: an agent that is too old for a new server can't connect, and then has to be updated by hand. Your apps keep running. If a new agent on another machine doesn't start, the old one comes back.
+
+The main machine needs its `compose.yaml` and `.env` still in the folder you started it from.
+
+### By hand
+
+Agents from before this button existed (v0.1.2 and older) have to be updated by hand once. On the main machine, in the folder with `compose.yaml`:
 
 ```bash
 docker compose pull && docker compose up -d
@@ -69,7 +75,7 @@ docker pull ghcr.io/mikaoverdose/toyoko-agent:latest && docker rm -f toyoko-agen
 - Compose files made in the UI are in `/opt/toyoko/projects` on the machine they run on. Back that folder up, along with the server's `toyoko_data` volume.
 - To **adopt** an app that was started outside Toyoko, its agent has to see the app's folder. Mount it at the same path, e.g. `-v /srv/blog:/srv/blog`.
 - Toyoko can stop, kill and delete containers, and asks first each time. It has no buttons to delete apps, networks or named volumes, and it deletes only images that no container uses. For anything else use the `docker` command on the machine.
-- Don't restart, deploy, stop or delete the `toyoko` app or its containers from inside Toyoko: that stops the agent halfway, or for good. Use `docker compose` for it.
+- Don't restart, deploy, stop or delete the `toyoko` app or its containers from its pages for apps and containers: that stops the agent halfway, or for good. Use **Update Toyoko** or `docker compose`.
 - Lost the username or password? `docker compose exec server toyoko-server reset-password` makes a new one in `/data/initial-password`, for the username `admin`.
 
 ## Release

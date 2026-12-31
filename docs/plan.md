@@ -30,7 +30,7 @@ Stopping, killing, pausing, removing, taking down and pruning were built in Phas
 | Images | List with size and "in use"; delete unused; check for newer versions of the same tag |
 | Volumes | List with size and "in use"; create |
 | Networks | List; create; see which containers are attached |
-| Hosts | Several VPSes through `toyoko-agent`, with online / offline status and a host switcher |
+| Hosts | Several VPSes through `toyoko-agent`, with online / offline status and a host switcher; update Toyoko itself |
 | Access | Login; destructive actions and the terminal require it |
 | Later | Templates (one-click compose apps), registries with credentials, notifications, users and roles, GitOps CD (Part 2) |
 
