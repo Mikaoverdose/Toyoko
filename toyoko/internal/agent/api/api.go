@@ -37,6 +37,9 @@ type Node interface {
 	Host(ctx context.Context) (node.Host, error)
 	Disk(ctx context.Context) (node.Disk, error)
 	RecentEvents(ctx context.Context, since time.Time, limit int) ([]node.Event, error)
+	Toyoko(ctx context.Context) (node.Toyoko, error)
+	StartUpdate(ctx context.Context) error
+	Updater(ctx context.Context) (node.Updater, error)
 }
 
 // Server serves the HTTP API.
@@ -77,6 +80,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events/recent", s.recentEvents)
 	mux.HandleFunc("GET /api/host", s.host)
 	mux.HandleFunc("GET /api/host/disk", s.disk)
+	mux.HandleFunc("GET /api/toyoko", s.toyoko)
+	mux.HandleFunc("POST /api/toyoko/check", s.checkToyoko)
+	mux.HandleFunc("POST /api/toyoko/update", s.updateToyoko)
 	mux.HandleFunc("GET /api/images", s.listImages)
 	mux.HandleFunc("POST /api/images/prune", s.pruneImages)
 	mux.HandleFunc("GET /api/volumes", s.listVolumes)

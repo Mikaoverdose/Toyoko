@@ -40,10 +40,14 @@ type ComposeOrigin struct {
 // Compose runs `docker compose args...` on a project and writes its output to
 // out. When ctx ends, compose is interrupted and given time to clean up.
 func (d *Docker) Compose(ctx context.Context, p ComposeProject, out io.Writer, args ...string) error {
-	base := []string{"compose", "--ansi", "never", "--progress", "plain",
-		"--project-name", p.Name, "--project-directory", p.Dir, "--file", p.File}
+	return d.compose(ctx, p.Name, p.Dir, []string{"--file", p.File}, out, args...)
+}
+
+func (d *Docker) compose(ctx context.Context, name, dir string, files []string, out io.Writer, args ...string) error {
+	base := append([]string{"compose", "--ansi", "never", "--progress", "plain",
+		"--project-name", name, "--project-directory", dir}, files...)
 	cmd := exec.CommandContext(ctx, "docker", append(base, args...)...)
-	cmd.Dir = p.Dir
+	cmd.Dir = dir
 	cmd.Env = composeEnv(d.client.DaemonHost())
 	cmd.Stdout = out
 	cmd.Stderr = out

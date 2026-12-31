@@ -39,7 +39,12 @@ func (f *fakeNode) CreateNetwork(_ context.Context, name string, internal bool) 
 	return f.call("create network %s internal=%t", name, internal)
 }
 
-func (f *fakeNode) RegistryDigest(context.Context, string) (string, error) { return "", f.err }
+func (f *fakeNode) RegistryDigest(context.Context, string) (string, error) {
+	if f.digest == "" {
+		return "", errors.New("get https://registry.internal/v2/: unauthorized")
+	}
+	return f.digest, nil
+}
 
 func (f *fakeNode) Host(context.Context) (node.Host, error) { return node.Host{Name: "vps"}, f.err }
 

@@ -67,9 +67,7 @@ func (c *Checker) Check(ctx context.Context) {
 			continue
 		}
 		for _, tag := range image.Tags {
-			lookup, cancel := context.WithTimeout(ctx, lookupTimeout)
-			digest, err := c.node.RegistryDigest(lookup, tag)
-			cancel()
+			digest, err := c.lookup(ctx, tag)
 			if ctx.Err() != nil {
 				return
 			}
@@ -85,6 +83,52 @@ func (c *Checker) Check(ctx context.Context) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.latest = latest
+}
+
+func (c *Checker) lookup(ctx context.Context, tag string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, lookupTimeout)
+	defer cancel()
+	return c.node.RegistryDigest(ctx, tag)
+}
+
+// CheckNow looks up only the images of these containers. Unlike Check it
+// fails when a registry gives no answer, because someone waits for one.
+func (c *Checker) CheckNow(ctx context.Context, containers []node.Container) error {
+	for _, container := range containers {
+		tag, err := tagOf(container)
+		if err != nil {
+			return err
+		}
+		digest, err := c.lookup(ctx, tag)
+		if err != nil {
+			return err
+		}
+		c.mu.Lock()
+		c.latest[tag] = digest
+		c.mu.Unlock()
+	}
+	return nil
+}
+
+// Checked reports whether a registry has answered for all these containers.
+// Without that, not being Outdated means nothing.
+func (c *Checker) Checked(containers []node.Container) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !slices.ContainsFunc(containers, func(container node.Container) bool {
+		tag, err := tagOf(container)
+		return err != nil || c.latest[tag] == ""
+	})
+}
+
+// tagOf returns a container's image name the way Docker lists it, e.g.
+// "redis:latest" for "docker.io/library/redis".
+func tagOf(container node.Container) (string, error) {
+	named, err := reference.ParseDockerRef(container.Image)
+	if err != nil {
+		return "", err
+	}
+	return reference.FamiliarString(named), nil
 }
 
 // Available reports whether the registry has a newer version of any of the
@@ -116,11 +160,11 @@ func (c *Checker) Outdated(containers []node.Container, images []node.Image) map
 			outdated[container.ID] = true
 			continue
 		}
-		named, err := reference.ParseDockerRef(container.Image)
+		tag, err := tagOf(container)
 		if err != nil {
 			continue
 		}
-		image, ok := byTag[reference.FamiliarString(named)]
+		image, ok := byTag[tag]
 		if ok && (image.ID != container.ImageID || c.Available(image)) {
 			outdated[container.ID] = true
 		}

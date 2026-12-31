@@ -48,6 +48,26 @@ type fakeNode struct {
 	tail       int
 	// terminal is returned by Exec, which records its arguments in calls.
 	terminal node.Terminal
+	// own is Toyoko itself; ownErr is why it can't be found.
+	own     node.Toyoko
+	ownErr  error
+	updater node.Updater
+	// digest is what the registry has for every tag, "" for no answer.
+	digest string
+	// deploying, when set, keeps Compose running until it is closed.
+	deploying chan struct{}
+}
+
+func (f *fakeNode) Toyoko(context.Context) (node.Toyoko, error) { return f.own, f.ownErr }
+
+func (f *fakeNode) Updater(context.Context) (node.Updater, error) { return f.updater, nil }
+
+func (f *fakeNode) StartUpdate(context.Context) error {
+	f.calls = append(f.calls, "update toyoko")
+	if f.actionErr == nil {
+		f.updater = node.Updater{Running: true}
+	}
+	return f.actionErr
 }
 
 func (f *fakeNode) Logs(ctx context.Context, _ string, tail int, fn func(node.LogLine) error) error {
@@ -137,6 +157,9 @@ func (f *fakeNode) ContainerConfig(_ context.Context, id string) (node.Container
 }
 
 func (f *fakeNode) Compose(_ context.Context, p node.ComposeProject, out io.Writer, args ...string) error {
+	if f.deploying != nil {
+		<-f.deploying
+	}
 	fmt.Fprintf(out, "compose %s %s\n", p.Name, strings.Join(args, " "))
 	return nil
 }
